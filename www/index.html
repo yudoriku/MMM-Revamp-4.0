@@ -1,0 +1,2017 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MMM · Minimalist Money Manager</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="mobile-web-app-capable" content="yes">
+<style>
+:root{
+  --bg:#fff; --ink:#111; --soft:#767676; --line:#e8e8e8; --acc:#111; --onacc:#fff; --in:#2f7a63; --out:#b4513f; --card:#fafafa;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0e0e0e; --ink:#f1f1f1; --soft:#8c8c8c; --line:#262626; --acc:#f1f1f1; --onacc:#0e0e0e; --in:#6fcfae; --out:#e48a78; --card:#161616; color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0e0e0e; --ink:#f1f1f1; --soft:#8c8c8c; --line:#262626; --acc:#f1f1f1; --onacc:#0e0e0e; --in:#6fcfae; --out:#e48a78; --card:#161616; color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg);color:var(--ink)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  margin:0;
+  font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  line-height:1.45;
+  overscroll-behavior-y:none;
+  overflow-x:hidden;
+  -webkit-overflow-scrolling:touch;
+  padding-top:env(safe-area-inset-top,0px);
+}
+button,select,input,textarea,summary,.row{font:inherit;color:inherit;touch-action:manipulation}
+button,nav,.sw,.star,.chev,.fab,.seg{-webkit-user-select:none;user-select:none}
+[hidden]{display:none!important}
+
+/* Layout */
+.shell{display:flex;min-height:100vh}
+aside{display:none;width:230px;flex-shrink:0;background:var(--bg);border-right:1px solid var(--line);padding:1.25rem .9rem;position:sticky;top:0;height:100vh;overflow-y:auto;flex-direction:column;gap:.25rem}
+.brand{font-weight:800;font-size:1.15rem;letter-spacing:-.03em;padding:.25rem .6rem .9rem}
+.nav-grp{font-size:.68rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--soft);padding:.8rem .6rem .25rem}
+aside button,.mnav button{display:flex;align-items:center;justify-content:space-between;gap:.5rem;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:.65rem .75rem;cursor:pointer;color:var(--soft);font-weight:500;transition:background .15s,color .15s,transform .12s}
+aside button:hover,.mnav button:hover{background:var(--card);color:var(--ink)}
+aside button.act{background:var(--card);color:var(--ink);font-weight:600}
+aside button .cnt,.mnav button .cnt{font-size:.75rem;color:var(--soft);font-variant-numeric:tabular-nums}
+
+main{flex:1;width:100%;max-width:860px;margin:0 auto;padding:1.1rem 1rem calc(5.5rem + env(safe-area-inset-bottom,0px))}
+.view{will-change:opacity,transform;animation:fadeUp .2s ease}
+@keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes popIn{from{opacity:0;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes barGrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes drawLine{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+
+h1{font-size:1.55rem;margin:.1rem 0 .2rem;letter-spacing:-.03em}
+h2{font-size:1.02rem;margin:1.1rem 0 .5rem;letter-spacing:-.01em}
+.sub{color:var(--soft);font-size:.88rem;margin:0 0 1rem}
+.bal{font-size:2.4rem;font-weight:750;letter-spacing:-.04em;margin:.15rem 0 1rem;font-variant-numeric:tabular-nums}
+.mb{font-size:1.55rem;font-weight:700;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.muted{color:var(--soft);font-size:.85rem}
+.pos{color:var(--in)}
+.neg{color:var(--out)}
+
+/* Cards & Rows */
+.card{
+  position:relative;
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:1.05rem 1.15rem;
+  background:var(--card);
+  margin-bottom:.9rem;
+  box-shadow:0 2px 10px rgba(0,0,0,.04);
+}
+.card.stat-in{background:color-mix(in srgb,var(--in) 8%,var(--card));border-color:color-mix(in srgb,var(--in) 22%,var(--line))}
+.card.stat-out{background:color-mix(in srgb,var(--out) 8%,var(--card));border-color:color-mix(in srgb,var(--out) 22%,var(--line))}
+.grid2{display:grid;gap:.85rem}
+.row{display:flex;align-items:center;gap:.65rem;padding:.55rem .25rem;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row .grow{flex:1;min-width:0}
+.row b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row small{display:block;color:var(--soft);font-size:.78rem}
+.amt{font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
+.bar-wrap{height:6px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:.3rem}
+.bar{height:100%;background:var(--ink);border-radius:99px;transform-origin:left;animation:barGrow .4s ease both}
+
+/* Buttons & Controls */
+.btns{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:.5rem .85rem;cursor:pointer;font-weight:500;font-size:.88rem}
+.btn.pri{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.btn.sm{padding:.38rem .65rem;font-size:.82rem;border-radius:8px}
+.btn.danger{border-color:var(--out);color:var(--out)}
+.seg{display:flex;gap:.35rem;margin-bottom:.85rem;overflow-x:auto}
+.seg button{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:.35rem .8rem;font-size:.82rem;cursor:pointer;white-space:nowrap}
+.seg button.act{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.sw{width:38px;height:22px;border-radius:99px;background:var(--line);border:0;position:relative;cursor:pointer;flex-shrink:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:var(--bg);transition:transform .15s}
+.sw.on{background:var(--in)}
+.sw.on::after{transform:translateX(16px)}
+.chk{width:22px;height:22px;border-radius:6px;border:1.5px solid var(--soft);background:none;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:.8rem}
+.chk.done{background:var(--in);border-color:var(--in);color:var(--bg)}
+.task-done b{text-decoration:line-through;color:var(--soft)}
+.overdue{color:var(--out)!important;font-weight:600}
+.star{background:none;border:0;font-size:1.15rem;color:var(--soft);cursor:pointer;padding:.1rem .25rem}
+.star.on{color:#f59e0b}
+.note-prev{font-size:.84rem;color:var(--soft);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;margin:.15rem 0}
+.ins-list{margin:.35rem 0 0;padding-left:1.1rem;font-size:.88rem;line-height:1.5}
+input,select,textarea{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:.55rem .7rem;font-size:.92rem}
+textarea{min-height:110px;resize:vertical}
+.fld{display:block;margin-bottom:.75rem}
+.fld span{display:block;font-size:.8rem;color:var(--soft);margin-bottom:.25rem}
+.task-add{display:grid;grid-template-columns:1fr auto auto auto auto;gap:.45rem;margin-bottom:.9rem}
+
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+.pair[hidden]{display:none}
+.grp{margin:.8rem 0 .2rem;font-size:.85rem}.grp:first-child{margin-top:0}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;margin:.75rem 0;text-align:center}
+.cal-head{font-size:.75rem;color:var(--soft)}
+.cal-day{height:44px;background:none;border:1px solid transparent;border-radius:10px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:0}
+.cal-day.now{font-weight:700;border-color:var(--line)}
+.cal-day.sel{border-color:var(--acc)}
+.cal-day i{width:6px;height:6px;border-radius:50%}
+.cal-day i.open{background:var(--acc)}.cal-day i.late{background:var(--out)}.cal-day i.done{background:var(--in)}.cal-day i.next{border:1px solid var(--soft)}
+
+/* Bottom Nav, FAB, Toast, Dialog */
+nav.bnav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;background:var(--bg);border-top:1px solid var(--line);padding:.45rem .25rem calc(.45rem + env(safe-area-inset-bottom,0px));z-index:20}
+nav.bnav button{background:none;border:0;padding:.45rem .6rem;font-size:.78rem;color:var(--soft);cursor:pointer;border-radius:8px}
+nav.bnav button.act{color:var(--ink);font-weight:700}
+.fab{position:fixed;right:1rem;bottom:calc(4.5rem + env(safe-area-inset-bottom,0px));width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--onacc);border:0;font-size:1.7rem;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.22);cursor:pointer;z-index:25}
+body.kb nav.bnav,body.kb .fab{display:none}
+#toast{position:fixed;left:50%;bottom:calc(4.5rem + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);background:var(--ink);color:var(--bg);padding:.55rem 1rem;border-radius:99px;font-size:.84rem;opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;z-index:60;white-space:nowrap}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:1.15rem;width:min(92vw,420px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog.note-dlg{width:min(96vw,720px);height:92vh;height:92dvh;max-height:92dvh}
+dialog.note-dlg[open]{display:flex;flex-direction:column}
+.note-dlg>*{flex:0 0 auto}
+.note-dlg>.note-body{flex:1 0 auto;display:flex;flex-direction:column}
+.note-body textarea{flex:1;min-height:45vh;min-height:45dvh;font-size:1rem;line-height:1.55}
+dialog h3{margin:0 0 .85rem;font-size:1.1rem}
+
+/* Responsive */
+.chart svg{width:100%;height:auto;display:block}
+.chart .line{animation:drawLine .55s ease both}
+@media (max-width:699px){
+  .bal{font-size:2.05rem}
+  .mb{font-size:1.38rem}
+  .card{padding:.85rem .9rem;border-radius:16px}
+  .task-add{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .task-add input[type="text"],.task-add #taskIn{grid-column:1 / -1}
+  .task-add button{grid-column:auto}
+  .task-add input[type="date"],.task-add input[type="time"],.task-add select{max-width:none;width:100%}
+}
+@media (min-width:700px){
+  aside{display:flex;width:210px}
+  nav.bnav{display:none}
+  main{padding:1.5rem 1.6rem calc(3rem + env(safe-area-inset-bottom,0px))}
+  .fab{bottom:calc(1.5rem + env(safe-area-inset-bottom,0px));right:calc(1.5rem + env(safe-area-inset-right,0px))}
+  #toast{bottom:calc(1.5rem + env(safe-area-inset-bottom,0px))}
+  .grid2{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1024px){
+  aside{width:250px;padding:1.5rem 1rem}
+  main{max-width:1040px;padding:2rem 2.2rem calc(3.5rem + env(safe-area-inset-bottom,0px))}
+  .row:hover{background:color-mix(in srgb,var(--ink) 4%,transparent);border-radius:10px}
+}
+@media (prefers-reduced-motion: reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+
+/* Liquid glass */
+:root{--bg:#eceef2; --glass:rgba(255,255,255,.55); --thick:rgba(255,255,255,.7); --card:rgba(255,255,255,.55); --line:rgba(30,40,70,.11); --edge:rgba(255,255,255,.9); --soft:#5d6270; --b1:#ffffff; --b2:#e3e6ec; --b3:#dde1e8}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#000000; --glass:rgba(255,255,255,.09); --thick:rgba(30,30,32,.74); --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.11); --edge:rgba(255,255,255,.16); --soft:#a3a9b8; --b1:#23262d; --b2:#15171c; --b3:#181a20}}
+:root[data-theme="dark"]{--bg:#000000; --glass:rgba(255,255,255,.09); --thick:rgba(30,30,32,.74); --card:rgba(255,255,255,.08); --line:rgba(255,255,255,.11); --edge:rgba(255,255,255,.16); --soft:#a3a9b8; --b1:#23262d; --b2:#15171c; --b3:#181a20}
+body{background:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,"Segoe UI",Roboto,sans-serif}
+body{background:var(--bg)}
+.view{will-change:auto}
+.card{border-color:var(--line);border-radius:24px;box-shadow:inset 0 1px 0 var(--edge),inset 0 -1px 0 rgba(255,255,255,.08),0 8px 28px rgba(20,30,70,.09)}
+nav.bnav,aside,dialog,#toast,.fab{-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid var(--line);box-shadow:inset 0 1px 0 var(--edge),0 10px 32px rgba(10,20,50,.18)}
+nav.bnav{left:max(.6rem,env(safe-area-inset-left,0px));right:max(.6rem,env(safe-area-inset-right,0px));bottom:calc(.6rem + env(safe-area-inset-bottom,0px));max-width:520px;margin:0 auto;padding:.3rem;border-radius:99px;background:var(--glass)}
+nav.bnav button{flex:1;min-height:44px;border-radius:99px;padding:.4rem .2rem}
+nav.bnav button.act{background:var(--thick);box-shadow:inset 0 1px 0 var(--edge),0 2px 8px rgba(10,20,50,.12)}
+aside{background:var(--glass)}
+aside button{border-radius:99px;min-height:44px}
+aside button.act{box-shadow:inset 0 1px 0 var(--edge),0 2px 8px rgba(10,20,50,.1);background:var(--thick)}
+.btn,.seg button{border-radius:99px;box-shadow:inset 0 1px 0 var(--edge)}
+.btn.sm{border-radius:99px}
+.btn:active,.seg button:active,.fab:active{transform:scale(.96)}
+.btn.pri,.seg button.act,.fab{background:color-mix(in srgb,var(--acc) 88%,transparent)}
+input,select,textarea{background:var(--glass);border-radius:14px}
+option,optgroup{background:var(--bg);color:var(--ink)}
+dialog{background:var(--thick);border-radius:28px}
+dialog::backdrop{background:rgba(8,12,24,.3);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#toast{background:var(--thick);color:var(--ink)}
+main{padding-bottom:calc(7rem + env(safe-area-inset-bottom,0px))}
+.fab,#toast{bottom:calc(5.2rem + env(safe-area-inset-bottom,0px))}
+@media (max-width:699px){
+  .card{border-radius:22px}
+  input,select,textarea{font-size:16px}
+  dialog:not(.note-dlg){margin:auto auto calc(.5rem + env(safe-area-inset-bottom,0px));width:calc(100% - 1rem);max-width:none}
+}
+@media (min-width:700px){
+  aside{margin:.75rem 0 .75rem .75rem;top:.75rem;height:calc(100vh - 1.5rem);height:calc(100dvh - 1.5rem);border-radius:28px}
+  main{padding-bottom:calc(3.5rem + env(safe-area-inset-bottom,0px))}
+  .fab,#toast{bottom:calc(1.5rem + env(safe-area-inset-bottom,0px))}
+}
+@media (prefers-reduced-transparency: reduce){
+  :root{--glass:var(--bg)!important;--thick:var(--bg)!important;--card:var(--bg)!important}
+  nav.bnav,aside,dialog,#toast,.fab{-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+  nav.bnav,aside,dialog,#toast{background:var(--bg)}
+}
+.month-sep{font-size:.85rem;color:var(--soft);margin:1.1rem .4rem .5rem}
+.drag{border:0;background:none;color:var(--soft);font-size:1.15rem;min-width:32px;min-height:44px;cursor:grab;touch-action:none;user-select:none}
+.row.dragging{background:var(--thick);border-radius:16px;box-shadow:0 8px 24px rgba(10,20,50,.22);animation:none}
+.cat-add{display:flex;gap:.5rem;align-items:center;margin:.4rem 0 .7rem}
+.cat-add input{flex:1;min-width:0}
+.tint-red{background:color-mix(in srgb,#e5484d 18%,transparent)}.tint-yellow{background:color-mix(in srgb,#e2a900 18%,transparent)}.tint-green{background:color-mix(in srgb,#30a46c 18%,transparent)}.tint-blue{background:color-mix(in srgb,#3e7bfa 18%,transparent)}.tint-purple{background:color-mix(in srgb,#8e4ec6 18%,transparent)}
+.note-row[class*="tint-"]{border-radius:14px;padding-left:.4rem;padding-right:.4rem;margin:.25rem 0}
+.note-item{font-size:.84rem}.note-item.off{text-decoration:line-through;color:var(--soft)}
+.tag{display:inline-block;font-size:.72rem;border:1px solid var(--line);border-radius:99px;padding:.05rem .5rem;margin:.15rem .25rem .15rem 0}
+.item-row{display:flex;gap:.5rem;align-items:center;margin-bottom:.4rem}.item-row input:not([type=checkbox]){flex:1;min-width:0}
+.dots{display:flex;gap:.5rem;margin:.7rem 0}.dot{width:32px;height:32px;border-radius:50%;border:2px solid var(--line)}.dot.on{border-color:var(--ink)}
+.label-bar{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:.7rem}
+#undo{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8rem + env(safe-area-inset-bottom,0px));z-index:50;display:flex;gap:.8rem;align-items:center;padding:.4rem .5rem .4rem 1rem;border-radius:99px;background:var(--bg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.week{border-top:1px solid var(--line);padding:.3rem 0}.week summary{cursor:pointer;padding:.35rem 0}.week summary small{display:block}
+.dots{flex-wrap:wrap}
+.dot.rainbow{background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.wheel{width:min(220px,70vw);aspect-ratio:1;border-radius:50%;margin:0 auto .8rem;touch-action:none;cursor:crosshair;flex:none;background:radial-gradient(closest-side,#fff,transparent),conic-gradient(red,yellow,lime,cyan,blue,magenta,red)}
+.wheel[hidden]{display:none}
+</style>
+<link rel="icon" type="image/png" href="data:image/png;base64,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">
+<link rel="apple-touch-icon" href="data:image/png;base64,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">
+</head>
+<body>
+<div class="shell">
+  <aside id="side"></aside>
+  <main>
+    <div id="menu" class="view" hidden></div>
+    <div id="overview" class="view"></div>
+    <div id="activity" class="view" hidden></div>
+    <div id="trends" class="view" hidden></div>
+    <div id="weekly" class="view" hidden></div>
+    <div id="tasks" class="view" hidden></div>
+    <div id="notes" class="view" hidden></div>
+    <div id="guide" class="view" hidden></div>
+    <div id="more" class="view" hidden></div>
+  </main>
+</div>
+
+<nav class="bnav" id="bnav"></nav>
+<button class="fab" id="fab" aria-label="Add new">+</button>
+<div id="toast" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+
+<script>
+(() => {
+const KEY = "mymoney:v2";
+const DAYS = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+const GROUPS = [
+  { label: "Money", items: [
+    { id:"overview", name:"Overview" },
+    { id:"activity", name:"Activity" },
+    { id:"trends",   name:"Trends" },
+    { id:"weekly",   name:"Summary" }
+  ]},
+  { label: "Organize", items: [
+    { id:"tasks", name:"Tasks" },
+    { id:"notes", name:"Notes" }
+  ]},
+  { label: "App", items: [
+    { id:"guide", name:"Guide" },
+    { id:"more",  name:"More" }
+  ]}
+];
+const BNAV = [
+  { id:"menu",     name:"Menu" },
+  { id:"overview", name:"Overview" },
+  { id:"activity", name:"Activity" },
+  { id:"tasks",    name:"Tasks" },
+  { id:"notes",    name:"Notes" }
+];
+const DEF = {
+  theme: "system",
+  accts: [
+    { id:"a1", name:"Cash", start:0, inc:true, note:"" },
+    { id:"a2", name:"Bank", start:0, inc:true, note:"" }
+  ],
+  cats: ["Food","Bills","Transport","Shopping","Health","Salary","Other"],
+  tx: [],
+  tasks: [],
+  notes: [],
+  goals: [],
+  pin: "",
+  lastBackup: 0,
+  guide: {},
+  weekStart: 0
+};
+
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k === "style" && typeof v === "object") Object.assign(n.style, v);
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (k === "value") continue; // set after children, so <select> options exist
+    else if (k in n) n[k] = v;
+    else n.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) {
+    if (k == null || k === false) continue;
+    n.append(k.nodeType ? k : document.createTextNode(String(k)));
+  }
+  if (props.value !== undefined) {
+    n.value = props.value;
+    if (tag === "select" && n.selectedIndex < 0) n.selectedIndex = 0;
+  }
+  return n;
+};
+const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
+const php = n => "₱" + Number(n || 0).toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+let _todayStr = "", _todayMs = 0;
+const today = () => {
+  const now = Date.now();
+  if (now - _todayMs > 30000 || !_todayStr) {
+    const d = new Date(now);
+    _todayStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    _todayMs = now;
+  }
+  return _todayStr;
+};
+const fdCache = new Map();
+const fd = s => {
+  if (!s) return "";
+  if (fdCache.has(s)) return fdCache.get(s);
+  const d = new Date(s + (s.length === 10 ? "T00:00:00" : ""));
+  const out = isNaN(d) ? s : d.toLocaleDateString("en-PH", { month:"short", day:"numeric", year: d.getFullYear() !== new Date().getFullYear() ? "numeric" : undefined });
+  fdCache.set(s, out);
+  return out;
+};
+const monthKey = s => (s || today()).slice(0, 7);
+const startOfWeekSun = () => {
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  d.setDate(d.getDate() - d.getDay());
+  return d;
+};
+const REC_OPTS = [
+  ["", "No repeat"],
+  ["daily", "Daily"],
+  ["2days", "Every other day"],
+  ["weekdays", "Weekdays (Mon–Fri)"],
+  ["weekly", "Weekly"],
+  ["2weeks", "Every 2 weeks"],
+  ["monthly", "Monthly"],
+  ["3months", "Every 3 months"],
+  ["6months", "Every 6 months"],
+  ["yearly", "Yearly"]
+];
+const REC_LABEL = Object.fromEntries(REC_OPTS.slice(1));
+const REC_DAYS = { daily:1, "2days":2, weekly:7, "2weeks":14 };
+const REC_MONTHS = { monthly:1, "3months":3, "6months":6, yearly:12 };
+// Custom task repeats: "every:3:days" or "dom:15,30" (days of the month)
+const ordinal = n => n + (n % 100 > 10 && n % 100 < 14 ? "th" : ["th","st","nd","rd"][n % 10] || "th");
+const recLabel = r => {
+  const [kind, a, unit] = String(r || "").split(":");
+  if (kind === "every") return `Every ${a} ${unit}`;
+  if (kind === "dom") return "Every " + a.split(",").map(n => ordinal(Number(n))).join(" & ");
+  return REC_LABEL[r] || r || "";
+};
+const onDom = (d, rec) => rec.slice(4).split(",").some(n => d.getDate() === Math.min(Number(n), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+const nextDate = (dateStr, freq, anchorDay) => {
+  const base = dateStr || today();
+  const d = new Date(base + "T00:00:00");
+  if (isNaN(d)) return today();
+  const [kind, n, unit] = String(freq).split(":");
+  const days = kind === "every" ? (unit === "days" ? +n : unit === "weeks" ? n * 7 : 0) : REC_DAYS[freq];
+  const months = kind === "every" ? (unit === "months" ? +n : 0) : REC_MONTHS[freq];
+  if (days) d.setDate(d.getDate() + days);
+  else if (kind === "dom") { do d.setDate(d.getDate() + 1); while (!onDom(d, freq)); }
+  else if (freq === "weekdays") { do d.setDate(d.getDate() + 1); while (d.getDay() % 6 === 0); }
+  else if (months) {
+    const day = anchorDay || d.getDate();
+    d.setDate(1);
+    d.setMonth(d.getMonth() + months);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+  }
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+};
+
+function processRecurringTx() {
+  const td = today();
+  const added = [];
+  let changed = false;
+  for (const t of S.tx) {
+    if (!t.rec || !t.recNext || t.recNext > td) continue;
+    let safety = 0;
+    while (t.recNext && t.recNext <= td && safety < 24) {
+      safety++;
+      const copy = {
+        id: uid(),
+        type: t.type,
+        amt: t.amt,
+        acct: t.acct,
+        to: t.to,
+        cat: t.cat,
+        date: t.recNext,
+        note: t.note,
+        ts: Date.now(),
+        fromRec: t.id
+      };
+      added.push(copy);
+      t.recNext = nextDate(t.recNext, t.rec, Number(String(t.date || "").slice(8, 10)));
+      changed = true;
+    }
+  }
+  if (changed) {
+    S.tx.unshift(...added);
+    save();
+    toast(`${added.length} recurring ${added.length === 1 ? "payment" : "payments"} logged`);
+  }
+}
+
+function norm(d) {
+  const base = d && typeof d === "object" ? { ...d } : {};
+  for (const k of ["accts","tx","tasks","notes","goals"])
+    if (Array.isArray(base[k])) base[k] = base[k].filter(x => x && typeof x === "object");
+  // IDs must be text: form fields return text, and some older saves used numbers
+  const str = v => typeof v === "number" ? String(v) : v;
+  for (const k of ["accts","tx","tasks","notes","goals"])
+    if (Array.isArray(base[k])) base[k] = base[k].map(x => {
+      const y = { ...x };
+      for (const f of ["id","acct","to","acctId"]) if (f in y) y[f] = str(y[f]);
+      return y;
+    });
+  return {
+    theme: base.theme || "system",
+    accts: Array.isArray(base.accts) && base.accts.length
+      ? base.accts.map(a => ({ ...a, note: a.note || "", start: Number(a.start || 0), inc: a.inc !== false }))
+      : structuredClone(DEF.accts),
+    cats: Array.isArray(base.cats) && base.cats.length ? base.cats : [...DEF.cats],
+    tx: (Array.isArray(base.tx) ? base.tx : []).map(({ save, ...t }) => t),
+    tasks: Array.isArray(base.tasks) ? base.tasks : [],
+    notes: (Array.isArray(base.notes) ? (base.noteManual ? base.notes : [...base.notes].sort((a, b) => (b.updated || 0) - (a.updated || 0))) : [])
+      .map(n => ({ ...n, created: n.created || n.updated || Date.now() })),
+    noteManual: true,
+    goals: Array.isArray(base.goals) ? base.goals : [],
+    pin: typeof base.pin === "string" ? base.pin : "",
+    lastBackup: Number(base.lastBackup || 0),
+    guide: base.guide && typeof base.guide === "object" ? base.guide : {},
+    weekStart: Number(base.weekStart || 0),
+    archiveCleared: Number(base.archiveCleared || 0),
+    monthArchiveCleared: Number(base.monthArchiveCleared || 0)
+  };
+}
+let S = (() => {
+  try { return norm(JSON.parse(localStorage.getItem(KEY) || "null")); }
+  catch { return norm(DEF); }
+})();
+
+// Earliest deadline first (overdue leads), then time; undated tasks go last
+const byUrgency = (a, b) => (a.due || "9999").localeCompare(b.due || "9999") || (a.time || "99:99").localeCompare(b.time || "99:99");
+const syncWidgets = () => {
+  try {
+    const W = window.Capacitor?.Plugins?.MMMWidgetBridge;
+    if (!W) return;
+    const open = S.tasks
+      .filter(t => !t.done)
+      .sort(byUrgency)
+      .slice(0, 12)
+      .map(t => t.text + (t.due ? ` (${fd(t.due)}${t.time ? ", " + t.time : ""})` : ""));
+    W.updateWidgets({
+      balance: php(totalBal()),
+      tasksTitle: open.length ? `${S.tasks.filter(t => !t.done).length} Open Task${S.tasks.filter(t => !t.done).length === 1 ? "" : "s"}` : "All caught up!",
+      tasksJson: JSON.stringify(S.tasks.filter(t => !t.done).sort(byUrgency).slice(0, 12)
+        .map((t, i) => ({ key: t.id + "|" + (t.due || ""), label: open[i] })))
+    });
+  } catch {}
+};
+
+const save = () => {
+  queueAuto();
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch { toast("Storage full — please save a backup file"); }
+  syncWidgets();
+};
+const applyTheme = () => {
+  document.documentElement.setAttribute("data-theme", S.theme === "light" ? "light" : "dark");
+};
+applyTheme();
+
+let toastT;
+const toast = msg => {
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => t.classList.remove("on"), 2200);
+};
+
+// Native Local Notifications (Capacitor APK)
+const capLN = () => window.Capacitor?.Plugins?.LocalNotifications || null;
+const taskNotifId = id => {
+  let h = 0;
+  for (let i = 0; i < id.length; i++) h = ((h << 5) - h + id.charCodeAt(i)) | 0;
+  return (Math.abs(h) % 2000000000) + 1;
+};
+async function scheduleTaskNotif(t) {
+  const LN = capLN();
+  if (!LN || !t.due || t.done) return;
+  try {
+    const perm = await LN.checkPermissions();
+    if (perm.display !== "granted") return;
+    const at = new Date(`${t.due}T${t.time || "09:00"}:00`);
+    if (isNaN(at) || at.getTime() <= Date.now()) return;
+    await LN.schedule({
+      notifications: [{
+        id: taskNotifId(t.id),
+        title: "MMM Task Due",
+        body: t.text,
+        schedule: { at, allowWhileIdle: true }
+      }]
+    });
+  } catch {}
+}
+async function cancelTaskNotif(id) {
+  const LN = capLN();
+  if (!LN) return;
+  try { await LN.cancel({ notifications: [{ id: taskNotifId(id) }] }); } catch {}
+}
+async function syncAllNotifs() {
+  const LN = capLN();
+  if (!LN) return;
+  try {
+    const perm = await LN.checkPermissions();
+    if (perm.display !== "granted") return;
+    for (const t of S.tasks) {
+      if (!t.done && t.due) await scheduleTaskNotif(t);
+    }
+  } catch {}
+}
+let nativeNotifGranted = false;
+async function checkNativePerm() {
+  const LN = capLN();
+  if (!LN) return false;
+  try {
+    const p = await LN.checkPermissions();
+    nativeNotifGranted = p.display === "granted";
+    return nativeNotifGranted;
+  } catch { return false; }
+}
+async function requestReminderPerm() {
+  const LN = capLN();
+  if (LN) {
+    try {
+      const p = await LN.requestPermissions();
+      nativeNotifGranted = p.display === "granted";
+      if (nativeNotifGranted) {
+        await syncAllNotifs();
+        toast("Native reminders enabled");
+      } else {
+        toast("Permission denied — in-app reminders only");
+      }
+      dirty.add("tasks"); renderCurrent();
+      return;
+    } catch {}
+  }
+  if (typeof Notification !== "undefined") {
+    const p = await Notification.requestPermission();
+    toast(p === "granted" ? "Reminders enabled" : "In-app reminders only");
+    dirty.add("tasks"); renderCurrent();
+  }
+}
+
+// State
+let curTab = "overview";
+let txFilter = "all";
+let txQuery = "";
+let noteQuery = "";
+let insSpend = null, insTask = null, insNote = null;
+const dirty = new Set(["menu","overview","activity","trends","weekly","tasks","notes","guide","more"]);
+let clearTaskArm = false, clearYearArm = false, clearWeekArm = false, delArmId = null, clearTxArm = "";
+
+// Helpers
+const acctById = id => S.accts.find(a => a.id === id);
+const acctBal = id => {
+  const a = acctById(id);
+  let b = Number(a?.start || 0);
+  for (const t of S.tx) {
+    const amt = Number(t.amt || 0);
+    if (t.type === "in" && t.acct === id) b += amt;
+    else if (t.type === "out" && t.acct === id) b -= amt;
+    else if (t.type === "tr") {
+      if (t.acct === id) b -= amt;
+      if (t.to === id) b += amt;
+    }
+  }
+  return b;
+};
+const totalBal = () => S.accts.filter(a => a.inc !== false).reduce((s, a) => s + acctBal(a.id), 0);
+const goalAcct = g => g.acctId ? acctById(g.acctId) : null;
+const goalSaved = g => goalAcct(g) ? acctBal(g.acctId) : Number(g.saved || 0);
+// Transfers across the hidden line count as saving (in) or spending (out)
+// Transfers never count. Hidden only means "left out of totals", not "savings".
+const flowOf = t => t.type;
+const isShown = id => acctById(id)?.inc !== false;
+// What an entry adds to totals: nothing for transfers or hidden accounts
+const totalFlow = t => t.type !== "tr" && isShown(t.acct) ? t.type : "";
+const catOf = t => t.type === "tr" ? "To hidden account" : t.cat || "Other";
+const isSav = id => !!acctById(id)?.sav;
+const flowTag = t => t.type !== "tr" ? (isShown(t.acct) ? "" : " · Not counted")
+  : isSav(t.to) && !isSav(t.acct) ? " · Saved" : isSav(t.acct) && !isSav(t.to) ? " · From savings" : "";
+const isOverdue = t => {
+  if (!t.due || t.done) return false;
+  const now = new Date();
+  const td = today();
+  if (t.due < td) return true;
+  if (t.due > td) return false;
+  if (!t.time) return false;
+  const hm = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  return t.time < hm;
+};
+const topWords = (texts, limit = 4) => {
+  const stop = new Set(["the","and","for","with","that","this","from","have","will","your","about","into","just","more","also","then","when","what","need","make"]);
+  const map = {};
+  for (const txt of texts) {
+    for (const w of String(txt || "").toLowerCase().match(/[a-z]{4,}/g) || []) {
+      if (!stop.has(w)) map[w] = (map[w] || 0) + 1;
+    }
+  }
+  return Object.entries(map).sort((a, b) => b[1] - a[1]).slice(0, limit).map(([w]) => w);
+};
+
+// Navigation
+function buildNav() {
+  const openTasks = S.tasks.filter(t => !t.done).length;
+  const side = $("side");
+  side.replaceChildren(
+    el("div", { className:"brand" }, "MMM"),
+    ...GROUPS.flatMap(g => [
+      el("div", { className:"nav-grp" }, g.label),
+      ...g.items.map(it => {
+        const cnt = it.id === "tasks" ? (openTasks || "") : it.id === "notes" ? (S.notes.length || "") : "";
+        return el("button", {
+          className: curTab === it.id ? "act" : "",
+          onclick: () => go(it.id)
+        }, el("span", {}, it.name), el("span", { className:"cnt" }, cnt));
+      })
+    ])
+  );
+  const bnav = $("bnav");
+  bnav.replaceChildren(...BNAV.map(it =>
+    el("button", {
+      className: curTab === it.id ? "act" : "",
+      onclick: () => go(it.id)
+    }, it.name)
+  ));
+}
+
+function go(id) {
+  if (!$(id)) return;
+  curTab = id;
+  for (const v of document.querySelectorAll("main > .view")) v.hidden = v.id !== id;
+  buildNav();
+  renderCurrent();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+function upd(tabs) {
+  save();
+  for (const t of (tabs || ["menu","overview","activity","trends","weekly","tasks","notes","guide","more"])) dirty.add(t);
+  buildNav();
+  renderCurrent();
+}
+
+function renderCurrent() {
+  if (!dirty.has(curTab)) return;
+  dirty.delete(curTab);
+  const map = { menu:rMenu, overview:rOverview, activity:rActivity, trends:rTrends, weekly:rWeekly, tasks:rTasks, notes:rNotes, guide:rGuide, more:rMore };
+  if (map[curTab]) map[curTab]();
+}
+
+// 1. MENU
+function rMenu() {
+  const openTasks = S.tasks.filter(t => !t.done).length;
+  $("menu").replaceChildren(
+    el("h1", {}, "Menu"),
+    el("p", { className:"sub" }, "Total balance: " + php(totalBal())),
+    el("div", { className:"btns", style:{ marginBottom:".9rem" } },
+      el("button", { className:"btn pri", onclick: () => openTx() }, "+ New entry"),
+      el("button", { className:"btn", onclick: () => openAcct() }, "+ New account")
+    ),
+    ...GROUPS.map(g => el("section", { className:"card" },
+      el("div", { className:"nav-grp", style:{ padding:"0 0 .35rem" } }, g.label),
+      ...g.items.map((it, i) => {
+        const cnt = it.id === "tasks" ? (openTasks ? `${openTasks} open` : "") : it.id === "notes" ? (S.notes.length ? `${S.notes.length} notes` : "") : "";
+        return el("div", { className:"row anim", style:{ "--d": Math.min(i*25, 100)+"ms", cursor:"pointer" }, onclick: () => go(it.id) },
+          el("div", { className:"grow" }, el("b", {}, it.name)),
+          el("span", { className:"muted" }, cnt ? cnt + "  ›" : "›")
+        );
+      })
+    ))
+  );
+}
+
+// 2. OVERVIEW
+function rOverview() {
+  const mk = monthKey(today());
+  let mIn = 0, mOut = 0;
+  const byCat = {};
+  for (const t of S.tx) {
+    if (monthKey(t.date) !== mk) continue;
+    if (totalFlow(t) === "in") mIn += Number(t.amt || 0);
+    if (totalFlow(t) === "out") {
+      const a = Number(t.amt || 0);
+      mOut += a;
+      byCat[catOf(t)] = (byCat[catOf(t)] || 0) + a;
+    }
+  }
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  const maxC = cats[0]?.[1] || 1;
+  const needBackup = (Date.now() - (S.lastBackup || 0)) > 30 * 86400000;
+
+  $("overview").replaceChildren(...[
+    needBackup && S.tx.length > 0 ? el("div", { className:"card", style:{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:".6rem", borderColor:"var(--out)" } },
+      el("div", { style:{ fontSize:".86rem" } },
+        el("b", {}, "Backup reminder"),
+        el("div", { className:"muted" }, S.lastBackup ? "It's been over 30 days since your last backup." : "Save a JSON backup file so you never lose your data.")
+      ),
+      el("button", { className:"btn sm pri", onclick: () => go("more") }, "Backup")
+    ) : null,
+    el("div", { className:"muted" }, "Total balance"),
+    el("div", { className:"bal" }, php(totalBal())),
+    el("div", { className:"grid2" },
+      el("div", { className:"card stat-in" }, el("div", { className:"muted" }, "This month income"), el("div", { className:"mb pos" }, php(mIn))),
+      el("div", { className:"card stat-out" }, el("div", { className:"muted" }, "This month spending"), el("div", { className:"mb neg" }, php(mOut)))
+    ),
+    el("div", { className:"card" },
+      el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".4rem" } },
+        el("h2", { style:{ margin:0 } }, "Insights"),
+        el("button", { className:"btn sm", onclick: () => { insSpend = spendInsights(); dirty.add("overview"); renderCurrent(); } }, "Analyze my spending")
+      ),
+      insSpend ? el("ul", { className:"ins-list" }, ...insSpend.map(s => el("li", {}, s)))
+               : el("p", { className:"muted", style:{ margin:0 } }, "Tap Analyze my spending to summarize your habits.")
+    ),
+    el("div", { className:"grid2" },
+      el("div", { className:"card" },
+        el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".35rem" } },
+          el("h2", { style:{ margin:0 } }, "Accounts"),
+          el("button", { className:"btn sm", onclick: () => openAcct() }, "+ Add")
+        ),
+        ...S.accts.map(a => el("div", { className:"row", style:{ cursor:"pointer" }, onclick: () => openAcct(a) },
+          el("div", { className:"grow" },
+            el("b", {}, a.name),
+            el("small", {}, [a.note || "", a.sav ? "Savings" : "", a.inc === false ? "Excluded" : ""].filter(Boolean).join(" · ") || "Included")
+          ),
+          el("span", { className:"amt" }, php(acctBal(a.id))),
+          el("button", {
+            className: "sw" + (a.inc !== false ? " on" : ""),
+            title: "Include in total",
+            onclick: e => { e.stopPropagation(); a.inc = a.inc === false; upd(); }
+          })
+        ))
+      ),
+      el("div", { className:"card" },
+        el("h2", { style:{ marginTop:0 } }, "Spending by category"),
+        cats.length ? cats.map(([c, v]) => el("div", { style:{ marginBottom:".65rem" } },
+          el("div", { style:{ display:"flex", justifyContent:"space-between", fontSize:".86rem" } }, el("span", {}, c), el("span", { className:"amt" }, php(v))),
+          el("div", { className:"bar-wrap" }, el("div", { className:"bar", style:{ width: (v / maxC * 100) + "%" } }))
+        )) : el("p", { className:"muted", style:{ margin:0 } }, "No expenses recorded this month yet.")
+      )
+    ),
+    billsCard(),
+      el("div", { className:"card" },
+      el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".45rem" } },
+        el("h2", { style:{ margin:0 } }, "Savings Goals"),
+        el("button", { className:"btn sm", onclick: () => openGoal() }, "+ Add goal")
+      ),
+      S.goals.length ? S.goals.map(g => {
+        const have = goalSaved(g);
+        const pct = Math.max(0, Math.min(100, Math.floor(have / (Number(g.target) || 1) * 100 + 1e-7)));
+        return el("div", { style:{ marginBottom:".75rem", cursor:"pointer" }, onclick: () => openGoal(g) },
+          el("div", { style:{ display:"flex", justifyContent:"space-between", fontSize:".88rem" } },
+            el("b", {}, g.name),
+            el("span", { className:"amt" }, `${php(have)} / ${php(g.target)} (${pct}%)`)
+          ),
+          el("small", { className:"muted" }, goalAcct(g) ? "Follows " + goalAcct(g).name : "Updated by hand"),
+          g.by ? el("small", { className:"muted", style:{ display:"block" } }, goalPlan(g, have)) : null,
+          el("div", { className:"bar-wrap" }, el("div", { className:"bar", style:{ width: pct + "%", background:"var(--in)" } }))
+        );
+      }) : el("p", { className:"muted", style:{ margin:0 } }, "No savings goals yet. Tap + Add goal to track a target.")
+    )
+  ].filter(Boolean));
+}
+
+function spendInsights() {
+  const mk = monthKey(today());
+  const outs = S.tx.filter(t => totalFlow(t) === "out" && monthKey(t.date) === mk);
+  const ins = S.tx.filter(t => totalFlow(t) === "in" && monthKey(t.date) === mk);
+  const tOut = outs.reduce((s, t) => s + Number(t.amt || 0), 0);
+  const tIn = ins.reduce((s, t) => s + Number(t.amt || 0), 0);
+  const tips = [];
+  if (!outs.length && !ins.length) return ["Add a few entries this month to unlock personalized spending insights."];
+  tips.push(`Net cash flow this month: ${php(tIn - tOut)} (${php(tIn)} in, ${php(tOut)} out).`);
+  if (outs.length) {
+    const byCat = {};
+    for (const t of outs) byCat[catOf(t)] = (byCat[catOf(t)] || 0) + Number(t.amt || 0);
+    const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0];
+    tips.push(`Top spending category: ${top[0]} at ${php(top[1])} (${Math.round(top[1] / tOut * 100)}% of spending).`);
+    tips.push(`Average expense size: ${php(tOut / outs.length)} across ${outs.length} entries.`);
+  }
+  return tips;
+}
+
+// 3. ACTIVITY
+function rActivity() {
+  const q = txQuery.trim().toLowerCase();
+  const list = [...S.tx]
+    .filter(t => {
+      if (txFilter !== "all" && (txFilter === "tr" ? t.type : flowOf(t)) !== txFilter) return false;
+      if (!q) return true;
+      const a = (acctById(t.acct)?.name || "").toLowerCase();
+      const b = (acctById(t.to)?.name || "").toLowerCase();
+      return (t.note || "").toLowerCase().includes(q)
+        || (t.cat || "").toLowerCase().includes(q)
+        || (t.date || "").includes(q)
+        || a.includes(q) || b.includes(q);
+    })
+    .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.ts || 0) - (a.ts || 0));
+
+  const narrowed = txFilter !== "all" || !!q;
+  const armKey = txFilter + "|" + q + "|" + list.length;
+  const armed = clearTxArm === armKey;
+  const noun = list.length === 1 ? "entry" : "entries";
+  const clearBox = list.length ? el("div", { style:{ marginTop:".6rem" } },
+    el("button", { className:"btn sm danger", onclick: () => {
+      if (!armed) {
+        clearTxArm = armKey; dirty.add("activity"); renderCurrent();
+        setTimeout(() => { if (clearTxArm === armKey) { clearTxArm = ""; dirty.add("activity"); renderCurrent(); } }, 5000);
+        return;
+      }
+      clearTxArm = "";
+      const ids = new Set(list.map(t => t.id));
+      S.tx = (offerUndo("tx"), S.tx).filter(t => !ids.has(t.id));
+      toast(`${ids.size} ${noun} deleted`); upd();
+    } }, armed ? `Tap again to delete ${list.length} ${noun}` : narrowed ? `Clear shown (${list.length})` : `Clear all entries (${list.length})`),
+    armed ? el("p", { className:"muted", style:{ margin:".4rem 0 0" } }, "This can't be undone, and account balances will change. Save a backup in More first if unsure.") : null
+  ) : null;
+
+  const searchIn = el("input", {
+    type: "search",
+    placeholder: "Search note, category, account, or date…",
+    value: txQuery,
+    style: { marginBottom:".8rem" },
+    oninput: e => {
+      txQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      dirty.add("activity");
+      renderCurrent();
+      const s = document.querySelector('#activity input[type="search"]');
+      if (s) { s.focus(); s.setSelectionRange(pos, pos); }
+    }
+  });
+
+  $("activity").replaceChildren(
+    el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:".5rem" } },
+      el("h1", {}, "Activity"),
+      el("button", { className:"btn pri sm", onclick: () => openTx() }, "+ New entry")
+    ),
+    searchIn,
+    el("div", { className:"seg" },
+      ...[["all","All"],["out","Expense"],["in","Income"],["tr","Transfer"]].map(([k, lbl]) =>
+        el("button", { className: txFilter === k ? "act" : "", onclick: () => { txFilter = k; dirty.add("activity"); renderCurrent(); } }, lbl)
+      )
+    ),
+    el("div", { className:"card" },
+      list.length ? list.map((t, i) => {
+        const a = acctById(t.acct)?.name || "";
+        const b = acctById(t.to)?.name || "";
+        const recTxt = t.rec ? ` · ↻ ${REC_LABEL[t.rec] || t.rec}` : "";
+        const sub = (t.type === "tr" ? `${a} → ${b} · ${fd(t.date)}` : `${t.cat || "Other"} · ${a} · ${fd(t.date)}`) + recTxt;
+        const cls = flowOf(t) === "in" ? "amt pos" : flowOf(t) === "out" ? "amt neg" : "amt";
+        const sign = flowOf(t) === "in" ? "+" : flowOf(t) === "out" ? "−" : "";
+        return el("div", { className:"row anim", style:{ "--d": Math.min(i*20, 120)+"ms", cursor:"pointer" }, onclick: () => openTx(t) },
+          el("div", { className:"grow" }, el("b", {}, t.note || (t.type === "tr" ? "Transfer" : t.cat || "Entry")), el("small", {}, sub + flowTag(t))),
+          el("span", { className: cls }, sign + php(t.amt))
+        );
+      }) : el("p", { className:"muted", style:{ margin:0 } }, "No entries match this filter.")
+    ),
+    ...(clearBox ? [clearBox] : [])
+  );
+}
+
+// 4. TRENDS
+function rTrends() {
+  const sun = startOfWeekSun();
+  const days = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(sun);
+    d.setDate(sun.getDate() + i);
+    const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+    const spent = S.tx.filter(t => totalFlow(t) === "out" && t.date === key).reduce((s, t) => s + Number(t.amt || 0), 0);
+    days.push({ label: DAYS[d.getDay()], spent });
+  }
+  const maxS = Math.max(1, ...days.map(d => d.spent));
+  const pts = days.map((d, i) => `${20 + i * 50},${110 - (d.spent / maxS) * 85}`).join(" ");
+
+  $("trends").replaceChildren(
+    el("h1", {}, "Trends"),
+    el("p", { className:"sub" }, "This week's spending (Sun–Sat)"),
+    el("div", { className:"card chart" },
+      (() => {
+        const div = document.createElement("div");
+        div.innerHTML = `<svg viewBox="0 0 340 135" aria-label="Sun to Sat spending chart">
+          <line x1="15" y1="110" x2="325" y2="110" stroke="var(--line)" stroke-width="1"/>
+          <polyline class="line" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${pts}"/>
+          ${days.map((d, i) => `<text x="${20 + i * 50}" y="128" text-anchor="middle" font-size="10" fill="var(--soft)">${d.label}</text>`).join("")}
+        </svg>`;
+        return div;
+      })()
+    )
+  );
+}
+
+// 5. WEEKLY (Sunday start, stays logged until cleared)
+// Weeks run Sunday to Saturday, by the date written on each entry
+const weekOf = d => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() - x.getDay()); return x.toLocaleDateString("en-CA"); };
+const newestFirst = (a, b) => (b.date || "").localeCompare(a.date || "") || (b.ts || 0) - (a.ts || 0);
+// Savings accounts: money in is Saved, money out is used from savings.
+// Used savings cover spending but never add to Left over.
+const sumOf = list => {
+  let inc = 0, out = 0, saved = 0;
+  for (const t of list) {
+    const amt = Number(t.amt || 0);
+    if (t.type === "tr") saved += (isSav(t.to) ? amt : 0) - (isSav(t.acct) ? amt : 0);
+    else if (totalFlow(t) === "in") { inc += amt; if (isSav(t.acct)) saved += amt; }
+    else if (totalFlow(t) === "out") { out += amt; if (isSav(t.acct)) saved -= amt; }
+  }
+  const left = saved >= 0 ? inc - out - saved : inc - Math.max(0, out + saved);
+  return { inc, out, saved, left };
+};
+const weekLabel = w => `${fd(w)} – ${fd(addDays(w, 6))}, ${addDays(w, 6).slice(0, 4)}`;
+const monthLabel = m => new Date(m + "-01T12:00").toLocaleDateString("en-US", { month:"long", year:"numeric" });
+function weekRow(t) {
+  const a = acctById(t.acct)?.name || "", b = acctById(t.to)?.name || "";
+  const sub = t.type === "tr" ? `${a} → ${b} · ${fd(t.date)}` : `${t.cat || "Other"} · ${a} · ${fd(t.date)}`;
+  const cls = flowOf(t) === "in" ? "amt pos" : flowOf(t) === "out" ? "amt neg" : "amt";
+  const sign = flowOf(t) === "in" ? "+" : flowOf(t) === "out" ? "−" : "";
+  return el("div", { className:"row", style:{ cursor:"pointer" }, onclick: () => openTx(t) },
+    el("div", { className:"grow" }, el("b", {}, t.note || (t.type === "tr" ? "Transfer" : t.cat || "Entry")), el("small", {}, sub + flowTag(t))),
+    el("span", { className: cls }, sign + php(t.amt)));
+}
+const openWeeks = new Set();
+let sumMode = "week";
+const stat = (label, v, cls = "") => el("div", { className:"card" }, el("div", { className:"muted" }, label), el("div", { className:"mb " + cls }, php(v)));
+const savedName = v => v < 0 ? "Used from savings" : "Saved";
+const line = r => `Income ${php(r.inc)} · Spending ${php(r.out)} · ${savedName(r.saved)} ${php(Math.abs(r.saved))} · Left over ${php(r.left)}`;
+
+function compareCard(now) {
+  const d = new Date(now + "-15T12:00"); d.setMonth(d.getMonth() - 1);
+  const prev = d.toLocaleDateString("en-CA").slice(0, 7);
+  const day = Number(today().slice(8));
+  const inMonth = (m, upTo = 31) => S.tx.filter(t => (t.date || "").slice(0, 7) === m && Number(t.date.slice(8)) <= upTo);
+  const curList = inMonth(now, day), oldList = inMonth(prev, day);
+  const cur = sumOf(curList), old = sumOf(oldList);
+  const diff = (a, b) => a === b ? "No change" : (a > b ? "▲ " : "▼ ") + php(Math.abs(a - b));
+  const byCat = list => list.filter(t => totalFlow(t) === "out").reduce((m, t) => m.set(t.cat || "Other", (m.get(t.cat || "Other") || 0) + Number(t.amt || 0)), new Map());
+  const c = byCat(curList), o = byCat(oldList);
+  const changes = [...new Set([...c.keys(), ...o.keys()])].map(k => [k, c.get(k) || 0, o.get(k) || 0])
+    .filter(x => x[1] !== x[2]).sort((x, y) => Math.abs(y[1] - y[2]) - Math.abs(x[1] - x[2])).slice(0, 4);
+  const row = (name, a, b) => el("div", { className:"row" },
+    el("div", { className:"grow" }, el("b", {}, name), el("small", { style:{ display:"block" } }, `${php(b)} → ${php(a)}`)),
+    el("span", { className:"amt" }, diff(a, b)));
+  return el("div", { className:"card" },
+    el("h2", { style:{ marginTop:0 } }, "Compared with " + monthLabel(prev)),
+    el("p", { className:"muted" }, `Days 1–${day} of each month`),
+    row("Income", cur.inc, old.inc), row("Spending", cur.out, old.out), row(cur.saved < 0 || old.saved < 0 ? "Saved (minus means used)" : "Saved", cur.saved, old.saved), row("Left over", cur.left, old.left),
+    ...(changes.length ? [el("h2", {}, "Biggest category changes"), ...changes.map(x => row(...x))] : []),
+    el("p", { className:"muted" }, `All of ${monthLabel(prev)}: ${line(sumOf(inMonth(prev)))}`));
+}
+
+function rWeekly() {
+  const week = sumMode === "week";
+  const keyOf = week ? weekOf : d => d.slice(0, 7);
+  const label = week ? weekLabel : monthLabel;
+  const field = week ? "archiveCleared" : "monthArchiveCleared";
+  const now = keyOf(today());
+  const logged = S.tx.filter(t => t.date && keyOf(t.date) === now).sort(newestFirst);
+  const sum = sumOf(logged);
+
+  // Finished periods; clearing hides what was there, it never deletes entries
+  const past = new Map();
+  S.tx.filter(t => t.date && keyOf(t.date) < now && (!S[field] || (t.ts || 0) >= S[field]))
+    .sort(newestFirst)
+    .forEach(t => { const k = keyOf(t.date); if (!past.has(k)) past.set(k, []); past.get(k).push(t); });
+
+  $("weekly").replaceChildren(...[
+    el("h1", {}, "Summary"),
+    el("div", { className:"seg" }, ...[["week", "Week"], ["month", "Month"]].map(([k, l]) =>
+      el("button", { className: sumMode === k ? "act" : "", onclick: () => { sumMode = k; clearWeekArm = false; dirty.add("weekly"); renderCurrent(); } }, l))),
+    el("p", { className:"sub" }, `${label(now)} · ${logged.length} ${logged.length === 1 ? "entry" : "entries"}`),
+    el("div", { className:"grid2" }, stat("Income", sum.inc, "pos"), stat("Spending", sum.out, "neg"), stat(savedName(sum.saved), Math.abs(sum.saved)), stat("Left over", sum.left, sum.left >= 0 ? "pos" : "neg")),
+    week ? null : compareCard(now),
+    el("div", { className:"card" },
+      el("h2", { style:{ marginTop:0 } }, week ? "This week" : "This month"),
+      ...(logged.length ? logged.map(weekRow) : [el("p", { className:"muted", style:{ margin:0 } }, "No entries dated in this period yet.")])
+    ),
+    el("div", { className:"card" },
+      el("h2", { style:{ marginTop:0 } }, week ? "Weekly archive" : "Monthly archive"),
+      ...(past.size ? [...past].map(([k, list]) => {
+        const box = el("details", { open: openWeeks.has(k), className:"week" },
+          el("summary", {}, el("b", {}, label(k)), el("small", { className:"muted" }, line(sumOf(list)))),
+          ...list.map(weekRow));
+        box.addEventListener("toggle", () => box.open ? openWeeks.add(k) : openWeeks.delete(k));
+        return box;
+      }) : [el("p", { className:"muted", style:{ margin:0 } }, week ? "Finished weeks will appear here." : "Finished months will appear here.")]),
+      past.size ? el("button", {
+        className: "btn sm danger", style:{ marginTop:".7rem" },
+        onclick: () => {
+          if (!clearWeekArm) {
+            clearWeekArm = true; dirty.add("weekly"); renderCurrent();
+            setTimeout(() => { clearWeekArm = false; if (curTab === "weekly") { dirty.add("weekly"); renderCurrent(); } }, 3500);
+            return;
+          }
+          clearWeekArm = false;
+          S[field] = Date.now();
+          toast("Archive cleared. Entries are still in Activity");
+          upd(["weekly"]);
+        }
+      }, clearWeekArm ? "Tap to confirm" : "Clear archive") : null
+    )
+  ].filter(Boolean));
+}
+
+// 6. TASKS
+function completeTask(t) {
+  cancelTaskNotif(t.id);
+  if (!t.rec) { t.done = true; return; }
+  t.day = t.day || Number((t.due || today()).slice(8, 10));
+  const nd = nextDate(t.due || today(), t.rec, t.day);
+  S.tasks.push({ id: uid(), text: t.text, done: true, due: t.due || "", time: t.time || "", rec: "", notified: true, ts: Date.now() });
+  t.due = nd;
+  t.notified = false;
+  scheduleTaskNotif(t);
+  toast(`Done · Next due ${fd(nd)}`);
+}
+async function applyWidgetChecks() {
+  const W = window.Capacitor?.Plugins?.MMMWidgetBridge;
+  if (!W?.takeDone) return;
+  const keys = JSON.parse((await W.takeDone()).done || "[]");
+  let changed = false;
+  for (const key of keys) {
+    const t = S.tasks.find(x => !x.done && x.id + "|" + (x.due || "") === key);
+    if (t) { completeTask(t); changed = true; }
+  }
+  if (changed) upd(["tasks","menu"]); else if (keys.length) syncWidgets();
+}
+
+let doneOpen = false, taskMode = "list", calMonth = "", calDay = "";
+const redrawTasks = () => { dirty.add("tasks"); renderCurrent(); };
+// Tasks falling in one month, by date; later repeats are previews
+function monthTasks(ym) {
+  const map = {};
+  const put = (d, t, kind) => { if (d.startsWith(ym)) (map[d] = map[d] || []).push({ t, kind }); };
+  for (const t of S.tasks) {
+    if (!t.due) continue;
+    put(t.due, t, t.done ? "done" : "open");
+    if (t.done || !t.rec) continue;
+    const day = t.day || Number(t.due.slice(8, 10));
+    let d = nextDate(t.due, t.rec, day);
+    for (let i = 0; i < 4000 && d.slice(0, 7) <= ym; i++) {
+      put(d, t, "next");
+      const n = nextDate(d, t.rec, day);
+      if (n <= d) break;
+      d = n;
+    }
+  }
+  return map;
+}
+function calendarCard() {
+  calDay = calDay || today();
+  calMonth = calMonth || calDay.slice(0, 7);
+  const [y, m] = calMonth.split("-").map(Number);
+  const map = monthTasks(calMonth);
+  const move = step => {
+    calMonth = new Date(y, m - 1 + step, 1).toLocaleDateString("en-CA").slice(0, 7);
+    calDay = calMonth === today().slice(0, 7) ? today() : calMonth + "-01";
+    redrawTasks();
+  };
+  const cells = ["S","M","T","W","T","F","S"].map(x => el("span", { className:"cal-head" }, x));
+  for (let i = 0; i < new Date(y, m - 1, 1).getDay(); i++) cells.push(el("span"));
+  for (let n = 1; n <= new Date(y, m, 0).getDate(); n++) {
+    const d = calMonth + "-" + String(n).padStart(2, "0");
+    const list = map[d] || [];
+    const dot = !list.length ? "" : list.some(x => x.kind === "open") ? (d < today() ? "late" : "open") : list.some(x => x.kind === "next") ? "next" : "done";
+    cells.push(el("button", { className:"cal-day" + (d === calDay ? " sel" : "") + (d === today() ? " now" : ""), ariaLabel: fd(d) + (list.length ? ", " + list.length + " tasks" : ""), onclick: () => { calDay = d; redrawTasks(); } },
+      String(n), el("i", { className: dot })));
+  }
+  const list = map[calDay] || [];
+  return el("div", { className:"card" },
+    el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center" } },
+      el("button", { className:"btn sm", ariaLabel:"Previous month", onclick: () => move(-1) }, "‹"),
+      el("h2", { style:{ margin:0 } }, new Date(y, m - 1, 1).toLocaleDateString("en-US", { month:"long", year:"numeric" })),
+      el("button", { className:"btn sm", ariaLabel:"Next month", onclick: () => move(1) }, "›")),
+    el("div", { className:"cal" }, ...cells),
+    el("h2", {}, fd(calDay)),
+    ...(list.length ? list.map(({ t, kind }) => el("div", { className:"row" + (kind === "done" ? " task-done" : "") },
+      kind === "open" ? el("button", { className:"chk", ariaLabel:"Mark done", onclick: () => { completeTask(t); upd(["tasks","menu"]); } })
+        : el("span", { className:"chk" + (kind === "done" ? " done" : "") }, kind === "done" ? "✓" : "↻"),
+      el("div", { className:"grow" }, el("b", {}, t.text),
+        el("small", {}, [t.time, kind === "next" ? "Upcoming repeat" : recLabel(t.rec)].filter(Boolean).join(" · ")))))
+      : [el("p", { className:"muted", style:{ margin:0 } }, "No tasks on this day.")]));
+}
+
+function rTasks() {
+  const open = S.tasks.filter(t => !t.done).sort(byUrgency);
+  const done = S.tasks.filter(t => t.done);
+  const hasLN = !!capLN();
+  const notifOn = hasLN ? nativeNotifGranted : (typeof Notification !== "undefined" && Notification.permission === "granted");
+  const canAsk = hasLN || typeof Notification !== "undefined";
+
+  const titleIn = el("input", { id:"taskIn", placeholder:"Add a task…", onkeydown: e => { if (e.key === "Enter") addTask(); } });
+  const dateIn = el("input", { id:"taskDate", type:"date", title:"Optional due date", value: taskMode === "cal" ? (calDay || today()) : "" });
+  const timeIn = el("input", { id:"taskTime", type:"time", title:"Optional deadline time" });
+  const recIn = el("select", { id:"taskRec", title:"Repeat schedule" }, ...REC_OPTS.map(([v, l]) => el("option", { value: v }, l)));
+  recIn.append(el("option", { value:"every" }, "Every X days / weeks / months"), el("option", { value:"dom" }, "On set dates each month"));
+  const numIn = el("input", { type:"number", min:"1", max:"365", value:"3", inputMode:"numeric", ariaLabel:"Repeat every" });
+  const unitIn = el("select", { ariaLabel:"Unit" }, ...["days","weeks","months"].map(u => el("option", { value:u }, u)));
+  const domIn = el("input", { placeholder:"e.g. 15 or 15, 30", inputMode:"text" });
+  const field = (label, ...kids) => el("label", { className:"fld" }, el("span", {}, label), ...kids);
+  const everyBox = el("div", { className:"pair", hidden:true }, field("Every", numIn), field("Unit", unitIn));
+  const domBox = el("div", { hidden:true }, field("Day(s) of the month", domIn));
+  recIn.onchange = () => { everyBox.hidden = recIn.value !== "every"; domBox.hidden = recIn.value !== "dom"; };
+  const addTask = () => {
+    const text = titleIn.value.trim();
+    if (!text) return titleIn.focus();
+    let rec = recIn.value || "";
+    if (rec === "every") {
+      const n = parseInt(numIn.value, 10);
+      if (!(n >= 1 && n <= 365)) return numIn.focus();
+      rec = `every:${n}:${unitIn.value}`;
+    } else if (rec === "dom") {
+      const days = [...new Set(domIn.value.split(/[^0-9]+/).filter(Boolean).map(Number))].filter(n => n >= 1 && n <= 31).sort((a, b) => a - b);
+      if (!days.length) return domIn.focus();
+      rec = "dom:" + days.join(",");
+    }
+    let due = dateIn.value || (rec ? today() : "");
+    // Start on the first matching date
+    if (rec.startsWith("dom:") && !onDom(new Date(due + "T00:00:00"), rec)) due = nextDate(due, rec);
+    const task = { id: uid(), text, done: false, due, time: timeIn.value || "", rec, notified: false, ts: Date.now() };
+    S.tasks.unshift(task);
+    scheduleTaskNotif(task);
+    titleIn.value = ""; dateIn.value = ""; timeIn.value = ""; recIn.value = "";
+    toast(rec ? "Recurring task added" : "Task added");
+    upd(["tasks","menu"]);
+    setTimeout(() => $("taskIn")?.focus(), 20);
+  };
+
+  const taskRow = t => {
+    const ov = isOverdue(t);
+    const meta = [t.due ? fd(t.due) : "", t.time, t.rec ? "↻ " + recLabel(t.rec) : ""].filter(Boolean).join(" · ");
+    return el("div", { className:"row" },
+      el("button", { className:"chk", ariaLabel:"Mark done", onclick: () => { completeTask(t); upd(["tasks","menu"]); } }),
+      el("div", { className:"grow" }, el("b", {}, t.text), meta ? el("small", { className: ov ? "overdue" : "", style:{ display:"block" } }, meta) : null),
+      el("button", { className:"btn sm", ariaLabel:"Remove task", onclick: () => { cancelTaskNotif(t.id); S.tasks = (offerUndo("tasks"), S.tasks).filter(x => x.id !== t.id); toast("Task removed"); upd(["tasks","menu"]); } }, "×")
+    );
+  };
+  const td = today();
+  const groups = [
+    ["Overdue", open.filter(t => isOverdue(t))],
+    ["Today", open.filter(t => t.due === td && !isOverdue(t))],
+    ["Upcoming", open.filter(t => t.due > td && !isOverdue(t))],
+    ["No date", open.filter(t => !t.due)]
+  ].filter(g => g[1].length);
+
+  const listView = () => [
+    el("div", { className:"card" },
+      ...(groups.length ? groups.flatMap(([name, list]) => [el("h2", { className:"grp" + (name === "Overdue" ? " overdue" : "") }, `${name} (${list.length})`), ...list.map(taskRow)])
+        : [el("p", { className:"muted", style:{ margin:0 } }, "All caught up!")])
+    ),
+    done.length ? el("details", { className:"card", open: doneOpen, ontoggle: e => { doneOpen = e.target.open; } },
+      el("summary", {}, el("b", {}, `Completed (${done.length})`)),
+      ...done.map(t => el("div", { className:"row task-done" },
+        el("button", { className:"chk done", ariaLabel:"Mark not done", onclick: () => { t.done = false; scheduleTaskNotif(t); upd(["tasks","menu"]); } }, "✓"),
+        el("div", { className:"grow" }, el("b", {}, t.text))
+      )),
+      el("button", { className:"btn sm" + (clearTaskArm ? " danger" : ""), onclick: () => {
+        if (!clearTaskArm) { clearTaskArm = true; redrawTasks(); setTimeout(() => { clearTaskArm = false; if (curTab === "tasks") redrawTasks(); }, 3000); return; }
+        clearTaskArm = false;
+        S.tasks = (offerUndo("tasks"), S.tasks).filter(t => !t.done);
+        toast("Completed cleared");
+        upd(["tasks","menu"]);
+      } }, clearTaskArm ? "Tap to confirm" : "Clear completed")
+    ) : null
+  ].filter(Boolean);
+
+  $("tasks").replaceChildren(
+    el("h1", {}, "Tasks"),
+    el("div", { className:"card" },
+      field("New task", titleIn),
+      el("div", { className:"pair" }, field("Date", dateIn), field("Time", timeIn)),
+      field("Repeat", recIn),
+      everyBox, domBox,
+      el("button", { className:"btn pri", style:{ width:"100%" }, onclick: addTask }, "Add task")
+    ),
+    el("div", { className:"pair", style:{ marginBottom:".75rem" } },
+      ...[["list","List"],["cal","Calendar"]].map(([v, l]) => el("button", { className:"btn sm" + (taskMode === v ? " pri" : ""), onclick: () => { taskMode = v; redrawTasks(); } }, l))),
+    ...(taskMode === "cal" ? [calendarCard()] : listView()),
+    el("div", { className:"card" },
+      el("div", { className:"btns" },
+        (!notifOn && canAsk) ? el("button", { className:"btn sm", onclick: requestReminderPerm }, "Enable deadline reminders") : null,
+        el("button", { className:"btn sm", onclick: () => { insTask = taskInsights(); redrawTasks(); } }, "Analyze my tasks")
+      ),
+      insTask ? el("ul", { className:"ins-list" }, ...insTask.map(x => el("li", {}, x))) : null
+    )
+  );
+}
+
+function taskInsights() {
+  const total = S.tasks.length;
+  if (!total) return ["Add a few tasks to see completion rates and deadline insights."];
+  const open = S.tasks.filter(t => !t.done);
+  const done = total - open.length;
+  const ov = open.filter(isOverdue);
+  const undated = open.filter(t => !t.due);
+  const tips = [`Completion rate: ${Math.round(done / total * 100)}% (${done} of ${total} tasks done).`];
+  if (ov.length) tips.push(`You have ${ov.length} overdue task${ov.length > 1 ? "s" : ""} — tackle "${ov[0].text}" first.`);
+  if (undated.length) tips.push(`${undated.length} open task${undated.length > 1 ? "s have" : " has"} no due date.`);
+  const w = topWords(open.map(t => t.text), 3);
+  if (w.length) tips.push(`Common themes: ${w.join(", ")}.`);
+  return tips;
+}
+
+// 7. NOTES
+function rNotes() {
+  const q = noteQuery.trim().toLowerCase();
+  const list = [...S.notes]
+    .filter(n => !q || (n.title || "").toLowerCase().includes(q) || (n.body || "").toLowerCase().includes(q) || (n.date || "").includes(q) || [...(n.items || []).map(x => x.text), ...(n.labels || [])].join(" ").toLowerCase().includes(q))
+    .filter(n => !noteLabel || (n.labels || []).includes(noteLabel))
+;
+  const groups = new Map();
+  const pinned = list.filter(n => n.star);
+  if (pinned.length) groups.set("Pinned", pinned);
+  list.filter(n => !n.star).map(n => [noteMonth(n), n]).sort((a, b) => b[0].localeCompare(a[0])).forEach(([k, n]) => {
+    const label = new Date(k + "-01T00:00").toLocaleDateString("en-US", { month:"long", year:"numeric" });
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label).push(n);
+  });
+
+  const searchIn = el("input", {
+    type: "search",
+    placeholder: "Search notes…",
+    value: noteQuery,
+    style: { marginBottom:".85rem" },
+    oninput: e => {
+      noteQuery = e.target.value;
+      const pos = e.target.selectionStart;
+      dirty.add("notes");
+      renderCurrent();
+      const s = document.querySelector('#notes input[type="search"]');
+      if (s) { s.focus(); s.setSelectionRange(pos, pos); }
+    }
+  });
+
+  $("notes").replaceChildren(
+    el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:".5rem" } },
+      el("h1", {}, "Notes"),
+      el("button", { className:"btn pri sm", onclick: () => openNote() }, "+ New note")
+    ),
+    el("div", { className:"card" },
+      el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", gap:".5rem" } },
+        el("h2", { style:{ margin:0 } }, "Insights"),
+        el("button", { className:"btn sm", onclick: () => { insNote = noteInsights(); dirty.add("notes"); renderCurrent(); } }, "Analyze my notes")
+      ),
+      insNote ? el("ul", { className:"ins-list" }, ...insNote.map(s => el("li", {}, s)))
+              : el("p", { className:"muted", style:{ margin:".4rem 0 0" } }, "Check word counts, frequent topics, and peso amounts mentioned.")
+    ),
+    searchIn,
+    labelBar(),
+    ...(list.length ? [...groups].flatMap(([label, notes]) => [
+      el("h2", { className:"month-sep" }, label),
+      el("div", { className:"card" }, ...notes.map((n, i) => el("div", { "className":"row anim note-row" + (n.color ? " tint-" + n.color.replace("#", "") : ""),
+        style:{ "--d": Math.min(i*20, 120)+"ms", alignItems:"flex-start", ...(n.color?.startsWith("#") ? { background:`color-mix(in srgb, ${n.color} 28%, transparent)` } : {}) } },
+        q || noteLabel ? null : dragHandle(n),
+        el("button", {
+          className: "star" + (n.star ? " on" : ""),
+          onclick: e => { e.stopPropagation(); n.star = !n.star; upd(["notes"]); }
+        }, n.star ? "★" : "☆"),
+        el("div", { className:"grow", style:{ cursor:"pointer" }, onclick: () => openNote(n) },
+          el("b", {}, n.title || "Untitled note"),
+          n.body ? el("div", { className:"note-prev" }, n.body) : null,
+          ...(n.items || []).slice(0, 4).map(x => el("div", { className:"note-item" + (x.done ? " off" : "") }, (x.done ? "☑ " : "☐ ") + x.text)),
+          n.labels?.length ? el("div", {}, ...n.labels.map(l => el("span", { className:"tag" }, l))) : null,
+          el("small", {}, [n.date ? "Date: " + fd(n.date) : "", n.updated ? "Updated " + fd(new Date(n.updated).toISOString().slice(0,10)) : ""].filter(Boolean).join(" · "))
+        )
+      )))
+    ]) : [el("div", { className:"card" }, el("p", { className:"muted", style:{ margin:0 } }, q ? "No notes match your search." : "No notes yet. Tap + New note to start."))])
+  );
+}
+
+const noteMonth = n => {
+  if (n.date) return n.date.slice(0, 7);
+  const d = new Date(n.created);
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
+};
+// Drag (touch or mouse) or arrow keys reorder a note within its section
+function dragHandle(n) {
+  const h = el("button", { className:"drag", ariaLabel:"Reorder note (drag, or use arrow keys)" }, "⠿");
+  h.dataset.id = n.id;
+  const commit = card => {
+    const ids = [...card.querySelectorAll(".drag")].map(x => x.dataset.id);
+    const moved = ids.map(id => S.notes.find(x => x.id === id));
+    let k = 0;
+    S.notes = S.notes.map(x => ids.includes(x.id) ? moved[k++] : x);
+    upd(["notes"]);
+  };
+  h.addEventListener("pointerdown", e => {
+    e.preventDefault();
+    const row = h.closest(".note-row"), card = row.parentNode;
+    row.classList.add("dragging");
+    const move = ev => {
+      const after = [...card.children].find(r => r !== row && ev.clientY < r.getBoundingClientRect().top + r.offsetHeight / 2);
+      if (after !== row.nextElementSibling) card.insertBefore(row, after || null);
+      if (ev.clientY < 70) scrollBy(0, -12); else if (ev.clientY > innerHeight - 90) scrollBy(0, 12);
+    };
+    const end = () => {
+      removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end);
+      commit(card);
+    };
+    addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  });
+  h.addEventListener("keydown", e => {
+    const row = h.closest(".note-row"), card = row.parentNode;
+    const to = e.key === "ArrowUp" ? row.previousElementSibling : e.key === "ArrowDown" ? row.nextElementSibling : null;
+    if (!to) return;
+    e.preventDefault();
+    card.insertBefore(row, e.key === "ArrowUp" ? to : to.nextElementSibling);
+    commit(card);
+    document.querySelector(`#notes .drag[data-id="${n.id}"]`)?.focus();
+  });
+  return h;
+}
+
+function noteInsights() {
+  if (!S.notes.length) return ["Create a note to unlock word counts and topic insights."];
+  const words = S.notes.map(n => ((n.title || "") + " " + (n.body || "")).trim().split(/\s+/).filter(Boolean).length);
+  const totW = words.reduce((a, b) => a + b, 0);
+  const tips = [`${S.notes.length} note${S.notes.length > 1 ? "s" : ""}, ${totW} total words (avg ${Math.round(totW / S.notes.length)} per note).`];
+  const starred = S.notes.filter(n => n.star).length;
+  if (starred) tips.push(`${starred} starred note${starred > 1 ? "s" : ""} pinned at the top.`);
+  const w = topWords(S.notes.map(n => (n.title || "") + " " + (n.body || "")), 4);
+  if (w.length) tips.push(`Frequent words: ${w.join(", ")}.`);
+  const pesos = S.notes.flatMap(n => (n.body || "").match(/₱[\d,]+(?:\.\d{1,2})?/g) || []);
+  if (pesos.length) tips.push(`Found ${pesos.length} peso amount${pesos.length > 1 ? "s" : ""} mentioned in your notes.`);
+  return tips;
+}
+
+// 8. GUIDE
+function rGuide() {
+  const steps = [
+    ["g1", "Add your accounts and starting balances in Overview or More."],
+    ["g2", "Tap + to record your first income, expense, or transfer."],
+    ["g3", "Use Tasks with optional deadline dates & times for daily reminders."],
+    ["g4", "Save a JSON backup file regularly from More before uninstalling."]
+  ];
+  $("guide").replaceChildren(
+    el("h1", {}, "Guide"),
+    el("p", { className:"sub" }, "Quick checklist to get the most out of MMM."),
+    el("div", { className:"card" },
+      ...steps.map(([k, txt]) => el("div", { className:"row", style:{ cursor:"pointer" }, onclick: () => { S.guide[k] = !S.guide[k]; upd(["guide"]); } },
+        el("button", { className:"chk" + (S.guide[k] ? " done" : "") }, S.guide[k] ? "✓" : ""),
+        el("div", { className:"grow" + (S.guide[k] ? " task-done" : "") }, el("b", {}, txt))
+      ))
+    )
+  );
+}
+
+function catAdder(done) {
+  const input = el("input", { placeholder:"New category", maxLength: 30 });
+  const add = () => {
+    const name = input.value.trim();
+    if (!name) return input.focus();
+    let found = S.cats.find(c => c.toLowerCase() === name.toLowerCase());
+    if (!found) { S.cats.push(found = name); save(); toast("Category added"); }
+    input.value = "";
+    done(found);
+  };
+  input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+  return el("div", { className:"cat-add" }, input, el("button", { className:"btn sm", type:"button", onclick: add }, "Add"));
+}
+const catCard = () => el("div", { className:"card" },
+  el("h2", { style:{ marginTop:0 } }, "Categories"),
+  ...S.cats.map(c => el("div", { className:"row" },
+    el("div", { className:"grow" }, c),
+    S.cats.length > 1 ? el("button", { className:"btn sm", ariaLabel:"Remove " + c, onclick: () => { S.cats = (offerUndo("cats"), S.cats).filter(x => x !== c); upd(["more"]); toast("Category removed; past entries keep it"); } }, "×") : null
+  )),
+  catAdder(() => upd(["more"]))
+);
+
+// Upcoming bills: repeating expenses due in the next 30 days
+const addDays = (d, n) => { const x = new Date(d + "T12:00"); x.setDate(x.getDate() + n); return x.toLocaleDateString("en-CA"); };
+const upcomingBills = () => S.tx.filter(t => t.rec && t.recNext && (t.type === "out" || flowOf(t) === "out") && t.recNext <= addDays(today(), 30))
+  .sort((a, b) => a.recNext.localeCompare(b.recNext));
+const billName = t => t.note || (t.type === "tr" ? "Transfer" : t.cat || "Bill");
+function billsCard() {
+  const list = upcomingBills();
+  return el("div", { className:"card" }, el("h2", { style:{ marginTop:0 } }, "Upcoming bills"),
+    ...(list.length ? list.map(t => el("div", { className:"row" },
+      el("div", { className:"grow" }, el("b", {}, billName(t)), el("small", { style:{ display:"block" } }, "Due " + fd(t.recNext))),
+      el("span", { className:"amt" }, php(t.amt)))) : [el("p", { className:"muted", style:{ margin:0 } }, "Nothing due in 30 days. Set an expense to Repeat to see it here.")]));
+}
+// Reminder at 9:00 the day before (or on the day if that has passed)
+async function syncBillNotifs() {
+  const LN = capLN();
+  if (!LN) return;
+  try {
+    if ((await LN.checkPermissions()).display !== "granted") return;
+    const old = (await LN.getPending()).notifications.filter(n => String(n.title).startsWith("MMM Bill"));
+    if (old.length) await LN.cancel({ notifications: old.map(n => ({ id: n.id })) });
+    const notifications = upcomingBills().map(t => {
+      let at = new Date(addDays(t.recNext, -1) + "T09:00");
+      if (at <= Date.now()) at = new Date(t.recNext + "T09:00");
+      return { id: taskNotifId("bill" + t.id), title: "MMM Bill due " + fd(t.recNext), body: `${billName(t)}: ${php(t.amt)}`, schedule: { at, allowWhileIdle: true } };
+    }).filter(n => n.schedule.at > Date.now());
+    if (notifications.length) await LN.schedule({ notifications });
+  } catch {}
+}
+
+function goalPlan(g, have) {
+  const left = Number(g.target) - have;
+  if (left <= 0) return "Goal reached";
+  if (g.by < today()) return `Target date ${fd(g.by)} has passed · ${php(left)} to go`;
+  const [y, m] = g.by.split("-").map(Number), [ty, tm] = today().split("-").map(Number);
+  return `Save ${php(left / Math.max(1, (y - ty) * 12 + m - tm))} a month · by ${fd(g.by)}, ${y}`;
+}
+
+const NOTE_COLORS = ["", "red", "yellow", "green", "blue", "purple"];
+let noteLabel = "";
+function noteExtras(n) {
+  let color = n?.color || "";
+  const list = el("div", {});
+  const addItem = (x = { text:"", done:false }) => {
+    const box = el("input", { type:"checkbox", checked: x.done, ariaLabel:"Done" });
+    const txt = el("input", { value: x.text, placeholder:"List item", onkeydown: e => { if (e.key === "Enter") { e.preventDefault(); addItem().focus(); } } });
+    const row = el("div", { className:"item-row" }, box, txt, el("button", { className:"btn sm", ariaLabel:"Remove item", onclick: () => row.remove() }, "×"));
+    list.append(row);
+    return txt;
+  };
+  (n?.items || []).forEach(addItem);
+  const dots = el("div", { className:"dots" }, ...NOTE_COLORS.map(c => el("button", { className:"dot tint-" + (c || "none") + (c === color ? " on" : ""), ariaLabel: c || "No colour", onclick: e => {
+    color = c; [...dots.children].forEach(d => d.classList.toggle("on", d === e.currentTarget));
+  } })));
+  // Colour wheel: angle picks the hue, distance from the centre picks the strength
+  const wheel = el("div", { className:"wheel", hidden: true, role:"img", ariaLabel:"Colour wheel" });
+  const rainbow = el("button", { className:"dot rainbow", type:"button", ariaLabel:"More colours", onclick: () => { wheel.hidden = !wheel.hidden; } });
+  const showCustom = () => {
+    const custom = color.startsWith("#");
+    rainbow.classList.toggle("on", custom);
+    rainbow.style.background = custom ? color : "";
+  };
+  const pick = e => {
+    const r = wheel.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    const h = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360, sat = Math.min(1, Math.hypot(x, y) / (r.width / 2));
+    const channel = k => { const a = (k + h / 60) % 6; return Math.round(255 * (1 - sat * Math.max(0, Math.min(a, 4 - a, 1)))).toString(16).padStart(2, "0"); };
+    color = "#" + channel(5) + channel(3) + channel(1);
+    [...dots.children].forEach(d => d.classList.remove("on"));
+    showCustom();
+  };
+  wheel.addEventListener("pointerdown", e => { e.preventDefault(); wheel.setPointerCapture(e.pointerId); pick(e); });
+  wheel.addEventListener("pointermove", e => { if (wheel.hasPointerCapture(e.pointerId)) pick(e); });
+  wheel.addEventListener("pointerup", () => wheel.dispatchEvent(new Event("change", { bubbles: true })));
+  dots.addEventListener("click", e => { if (e.target !== rainbow) showCustom(); });
+  dots.append(rainbow);
+  showCustom();
+  const labels = el("input", { value: (n?.labels || []).join(", "), placeholder:"e.g. work, ideas" });
+  return {
+    nodes: [list, el("button", { className:"btn sm", onclick: () => addItem().focus() }, "+ Checklist item"), dots, wheel,
+      el("label", { className:"fld" }, el("span", {}, "Labels (separate with commas)"), labels)],
+    read: () => ({
+      items: [...list.children].map(r => ({ text: r.children[1].value.trim(), done: r.children[0].checked })).filter(x => x.text),
+      color,
+      labels: [...new Set(labels.value.split(",").map(x => x.trim()).filter(Boolean))]
+    })
+  };
+}
+function labelBar() {
+  const all = [...new Set(S.notes.flatMap(n => n.labels || []))].sort();
+  if (!all.includes(noteLabel)) noteLabel = "";
+  return el("div", { className:"label-bar" }, ...(all.length ? ["", ...all] : []).map(l =>
+    el("button", { className:"btn sm" + (l === noteLabel ? " pri" : ""), onclick: () => { noteLabel = l; dirty.add("notes"); renderCurrent(); } }, l || "All")));
+}
+
+// Undo: put back only what was removed, keeping any later changes
+let undoT;
+function offerUndo(key) {
+  const before = [...S[key]];
+  $("undo")?.remove();
+  clearTimeout(undoT);
+  const bar = el("div", { id:"undo" }, el("span", {}, "Deleted"), el("button", { className:"btn sm pri", onclick: () => {
+    const idOf = x => typeof x === "string" ? x : x.id;
+    const now = new Set(S[key].map(idOf));
+    before.forEach((x, i) => { if (!now.has(idOf(x))) S[key].splice(i, 0, x); });
+    bar.remove(); upd(); syncAllNotifs(); toast("Restored");
+  } }, "Undo"));
+  document.body.append(bar);
+  undoT = setTimeout(() => bar.remove(), 8000);
+}
+
+// Automatic backups: a start-of-day snapshot here, plus a file in Documents on Android
+const AUTO = "mymoney:auto";
+const snapshots = () => { try { return JSON.parse(localStorage.getItem(AUTO)) || []; } catch { return []; } };
+function snapshot() {
+  try {
+    const data = localStorage.getItem(KEY), list = snapshots();
+    if (!data || list[0]?.day === today()) return;
+    localStorage.setItem(AUTO, JSON.stringify([{ day: today(), data }, ...list].slice(0, 5)));
+  } catch {}
+}
+let autoT;
+function queueAuto() {
+  snapshot();
+  clearTimeout(autoT);
+  autoT = setTimeout(async () => {
+    syncBillNotifs();
+    const FS = window.Capacitor?.Plugins?.Filesystem;
+    if (!FS) return;
+    try {
+      await FS.writeFile({ path: `MMM-auto-${new Date().getDay()}.json`, data: JSON.stringify(S), directory: "DOCUMENTS", encoding: "utf8" });
+      localStorage.setItem(AUTO + ":file", "Last file saved to Documents: " + new Date().toLocaleString());
+    } catch { try { localStorage.setItem(AUTO + ":file", "Couldn’t save a file to Documents. Use Save backup file."); } catch {} }
+  }, 2000);
+}
+let autoArm = "";
+function autoCard() {
+  let status = "";
+  try { status = localStorage.getItem(AUTO + ":file") || ""; } catch {}
+  return el("div", { className:"card" }, el("h2", { style:{ marginTop:0 } }, "Automatic backups"),
+    el("p", { className:"muted" }, status || "A copy of each day’s starting data is kept on this device (last 5 days)."),
+    ...snapshots().map(x => el("div", { className:"row" }, el("div", { className:"grow" }, "Start of " + fd(x.day)),
+      el("button", { className:"btn sm", onclick: () => {
+        if (autoArm !== x.day) { autoArm = x.day; dirty.add("more"); renderCurrent(); return; }
+        autoArm = ""; S = norm(JSON.parse(x.data)); applyTheme(); syncAllNotifs(); toast("Backup restored"); upd();
+      } }, autoArm === x.day ? "Replace current data?" : "Restore"))));
+}
+
+// 9. MORE (Theme + Accounts + Clear Year + Backup)
+function rMore() {
+  const bkArea = el("textarea", { id:"bkText", placeholder:"Paste JSON backup text here to restore…" });
+  const years = [...new Set(S.tx.map(t => (t.date || "").slice(0, 4)).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+  const curYear = today().slice(0, 4);
+  if (!years.includes(curYear)) years.unshift(curYear);
+  const yearSel = el("select", { style:{ width:"auto", minWidth:"6.5rem" } }, ...years.map(y => el("option", { value: y }, y)));
+
+  const exportFile = async () => {
+    const FS = window.Capacitor?.Plugins?.Filesystem, SH = window.Capacitor?.Plugins?.Share;
+    if (FS && SH) {
+      try {
+        const r = await FS.writeFile({ path: `MMM-backup-${today()}.json`, data: JSON.stringify({ ...S, lastBackup: Date.now() }, null, 2), directory: "CACHE", encoding: "utf8" });
+        await SH.share({ title: "MMM backup", files: [r.uri] });
+        S.lastBackup = Date.now(); save(); dirty.add("overview");
+      } catch { toast("Backup not shared"); }
+      return;
+    }
+    S.lastBackup = Date.now();
+    save();
+    const blob = new Blob([JSON.stringify(S, null, 2)], { type:"application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `MMM-backup-${today()}.json`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast("Backup file saved");
+    dirty.add("overview");
+  };
+  const importFile = e => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      try {
+        const d = JSON.parse(String(r.result));
+        if (!d || !Array.isArray(d.tx) || !Array.isArray(d.accts)) throw new Error();
+        S = norm(d);
+        applyTheme();
+        syncAllNotifs();
+        toast("Backup restored");
+        upd();
+      } catch { toast("Invalid backup file"); }
+    };
+    r.readAsText(f);
+  };
+
+  $("more").replaceChildren(
+    el("h1", {}, "More"),
+    catCard(),
+    autoCard(),
+    el("div", { className:"card" },
+      el("h2", { style:{ marginTop:0 } }, "App Lock (PIN)"),
+      el("p", { className:"muted", style:{ marginTop:0 } }, S.pin ? "4-digit PIN lock is currently enabled." : "Protect MMM with a 4-digit PIN when opened."),
+      el("div", { className:"btns" },
+        el("button", { className:"btn sm pri", onclick: () => openPinSetup() }, S.pin ? "Change PIN" : "Set 4-digit PIN"),
+        S.pin ? el("button", { className:"btn sm danger", onclick: () => { S.pin = ""; toast("PIN lock removed"); upd(["more"]); } }, "Remove PIN") : null
+      )
+    ),
+    el("div", { className:"card" },
+      el("h2", { style:{ marginTop:0 } }, "Backup & Restore"),
+      el("p", { className:"muted" }, "All data is stored locally on your device under mymoney:v2."),
+      el("div", { className:"btns", style:{ marginBottom:".8rem" } },
+        el("button", { className:"btn pri", onclick: exportFile }, "Save backup file"),
+        el("label", { className:"btn", style:{ cursor:"pointer" } }, "Import file", el("input", { type:"file", accept:".json,application/json,text/plain", hidden:true, onchange: importFile }))
+      ),
+      el("details", {},
+        el("summary", { className:"muted", style:{ cursor:"pointer", marginBottom:".5rem" } }, "Manual copy / paste text"),
+        bkArea,
+        el("div", { className:"btns", style:{ marginTop:".5rem" } },
+          el("button", { className:"btn sm", onclick: () => { bkArea.value = JSON.stringify(S); bkArea.select(); document.execCommand("copy"); toast("Copied to clipboard"); } }, "Copy backup"),
+          el("button", { className:"btn sm", onclick: () => {
+            try {
+              const d = JSON.parse(bkArea.value);
+              if (!d || !Array.isArray(d.tx) || !Array.isArray(d.accts)) throw new Error();
+              S = norm(d); applyTheme(); syncAllNotifs(); toast("Backup restored"); upd();
+            } catch { toast("Invalid backup text"); }
+          } }, "Restore text")
+        )
+      )
+    )
+  );
+}
+
+// Modals
+function openGoal(existing = null) {
+  const dlg = $("dlg");
+  const isEdit = !!existing;
+  const g = existing ? { ...existing } : { id: uid(), name:"", target:0, saved:0 };
+  const nameIn = el("input", { placeholder:"e.g. Emergency Fund, New Phone", value: g.name });
+  const targetIn = el("input", { type:"number", step:"0.01", inputMode:"decimal", value: g.target || "" });
+  const savedIn = el("input", { type:"number", step:"0.01", inputMode:"decimal", value: g.saved || 0 });
+
+  const linked = goalAcct(g) ? g.acctId : "";
+  const firstHidden = S.accts.find(a => a.inc === false);
+  const srcSel = el("select", { value: isEdit ? linked : (firstHidden?.id || ""), onchange: () => syncSrc() },
+    el("option", { value:"" }, "I'll type it in"),
+    ...[["Visible accounts", true], ["Hidden accounts", false]].map(([label, vis]) => {
+      const group = S.accts.filter(a => (a.inc !== false) === vis);
+      return group.length ? el("optgroup", { label }, ...group.map(a => el("option", { value: a.id }, `${a.name} (${php(acctBal(a.id))})`))) : null;
+    })
+  );
+  const addIn = el("input", { type:"number", step:"0.01", inputMode:"decimal", placeholder:"0.00" });
+  const savedWrap = el("label", { className:"fld" }, el("span", {}, "Saved so far (₱)"), savedIn);
+  const addWrap = el("label", { className:"fld" }, el("span", {}, "Add to savings (₱)"), addIn);
+  const syncSrc = () => { savedWrap.hidden = addWrap.hidden = !!srcSel.value; if (!isEdit) addWrap.hidden = true; };
+  syncSrc();
+
+  const byIn = el("input", { type:"date", value: g?.by || "" });
+  delArmId = null;
+  dlg.replaceChildren(
+    el("h3", {}, isEdit ? "Edit savings goal" : "New savings goal"),
+    el("label", { className:"fld" }, el("span", {}, "Goal name"), nameIn),
+    el("label", { className:"fld" }, el("span", {}, "Target amount (₱)"), targetIn),
+    el("label", { className:"fld" }, el("span", {}, "Track progress from"), srcSel),
+    savedWrap, addWrap,
+    el("label", { className:"fld" }, el("span", {}, "Target date (optional)"), byIn),
+    el("div", { className:"btns", style:{ justifyContent:"space-between" } },
+      isEdit ? el("button", { className:"btn danger sm", onclick: e => {
+        if (delArmId !== g.id) { delArmId = g.id; e.target.textContent = "Confirm delete"; return; }
+        S.goals = (offerUndo("goals"), S.goals).filter(x => x.id !== g.id);
+        dlg.close(); toast("Goal deleted"); upd(["overview"]);
+      } }, "Delete") : el("span"),
+      el("div", { className:"btns" },
+        el("button", { className:"btn sm", onclick: () => dlg.close() }, "Cancel"),
+        el("button", { className:"btn pri sm", onclick: () => {
+          const name = nameIn.value.trim();
+          const target = parseFloat(targetIn.value);
+          if (!name) return nameIn.focus();
+          if (!(target > 0)) return targetIn.focus();
+          const rec = { id: g.id, name, target, by: byIn.value, acctId: srcSel.value, saved: (parseFloat(savedIn.value) || 0) + (srcSel.value ? 0 : parseFloat(addIn.value) || 0) };
+          if (isEdit) S.goals = S.goals.map(x => x.id === g.id ? rec : x);
+          else S.goals.push(rec);
+          dlg.close(); toast(isEdit ? "Goal updated" : "Goal added"); upd(["overview"]);
+        } }, "Save")
+      )
+    )
+  );
+  dlg.showModal();
+  setTimeout(() => nameIn.focus(), 40);
+}
+
+function openPinSetup() {
+  const dlg = $("dlg");
+  const pinIn = el("input", { type:"password", inputMode:"numeric", maxLength:4, placeholder:"Enter 4-digit PIN" });
+  dlg.replaceChildren(
+    el("h3", {}, S.pin ? "Change PIN" : "Set 4-digit PIN"),
+    el("label", { className:"fld" }, el("span", {}, "4-digit PIN"), pinIn),
+    el("div", { className:"btns", style:{ justifyContent:"flex-end" } },
+      el("button", { className:"btn sm", onclick: () => dlg.close() }, "Cancel"),
+      el("button", { className:"btn pri sm", onclick: () => {
+        const p = pinIn.value.trim();
+        if (!/^\d{4}$/.test(p)) { toast("Please enter exactly 4 digits"); return pinIn.focus(); }
+        S.pin = p;
+        dlg.close(); toast("PIN lock enabled"); upd(["more"]);
+      } }, "Save PIN")
+    )
+  );
+  dlg.showModal();
+  setTimeout(() => pinIn.focus(), 40);
+}
+
+function showLockScreen() {
+  if (!S.pin) return;
+  const ov = el("div", {
+    id: "lockov",
+    style: { position:"fixed", inset:0, background:"var(--bg)", zIndex:100, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", padding:"1.5rem", gap:".85rem" }
+  });
+  const inp = el("input", {
+    type: "password",
+    inputMode: "numeric",
+    maxLength: 4,
+    placeholder: "••••",
+    style: { width:"150px", textAlign:"center", fontSize:"1.4rem", letterSpacing:".4rem" },
+    oninput: () => {
+      if (inp.value === S.pin) { ov.remove(); }
+      else if (inp.value.length === 4) { toast("Incorrect PIN"); inp.value = ""; }
+    }
+  });
+  ov.append(
+    el("div", { style:{ fontWeight:800, fontSize:"1.4rem", letterSpacing:"-.03em" } }, "MMM"),
+    el("div", { className:"muted" }, "Enter your 4-digit PIN"),
+    inp
+  );
+  document.body.append(ov);
+  setTimeout(() => inp.focus(), 50);
+}
+
+function openAcct(existing = null) {
+  const dlg = $("dlg");
+  const isEdit = !!existing;
+  const a = existing ? { ...existing } : { id: uid(), name:"", start:0, inc:true, note:"" };
+  const nameIn = el("input", { placeholder:"e.g. GCash, Savings, Wallet", value: a.name });
+  const startIn = el("input", { type:"number", step:"0.01", inputMode:"decimal", value: a.start || 0 });
+  const noteIn = el("textarea", { placeholder:"Optional account note (account #, purpose, reminders…)", value: a.note || "", style:{ minHeight:"80px" } });
+  let inc = a.inc !== false;
+  const incBtn = el("button", {
+    className: "sw" + (inc ? " on" : ""),
+    type: "button",
+    onclick: () => { inc = !inc; incBtn.classList.toggle("on", inc); }
+  });
+
+  let sav = !!a.sav;
+  const savBtn = el("button", { className:"sw" + (sav ? " on" : ""), type:"button", ariaLabel:"This is savings", onclick: () => { sav = !sav; savBtn.classList.toggle("on", sav); } });
+  delArmId = null;
+  dlg.replaceChildren(
+    el("h3", {}, isEdit ? "Edit account" : "New account"),
+    el("label", { className:"fld" }, el("span", {}, "Account name"), nameIn),
+    el("label", { className:"fld" }, el("span", {}, "Starting balance (₱)"), startIn),
+    el("label", { className:"fld" }, el("span", {}, "Note (optional)"), noteIn),
+    el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1rem" } },
+      el("span", { className:"muted" }, "Include in total balance"),
+      incBtn
+    ),
+    el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:"1rem" } },
+      el("span", { className:"muted" }, "This is savings"), savBtn
+    ),
+    el("div", { className:"btns", style:{ justifyContent:"space-between" } },
+      (isEdit && S.accts.length > 1) ? el("button", { className:"btn danger sm", onclick: e => {
+        if (delArmId !== a.id) { delArmId = a.id; e.target.textContent = "Confirm delete"; return; }
+        S.accts = (offerUndo("accts"), S.accts).filter(x => x.id !== a.id);
+        dlg.close(); toast("Account deleted"); upd();
+      } }, "Delete") : el("span"),
+      el("div", { className:"btns" },
+        el("button", { className:"btn sm", onclick: () => dlg.close() }, "Cancel"),
+        el("button", { className:"btn pri sm", onclick: () => {
+          const name = nameIn.value.trim();
+          if (!name) return nameIn.focus();
+          const rec = { id: a.id, name, start: parseFloat(startIn.value) || 0, inc, sav, note: noteIn.value.trim() };
+          if (isEdit) S.accts = S.accts.map(x => x.id === a.id ? rec : x);
+          else S.accts.push(rec);
+          dlg.close(); toast(isEdit ? "Account updated" : "Account added"); upd();
+        } }, "Save")
+      )
+    )
+  );
+  dlg.showModal();
+  setTimeout(() => nameIn.focus(), 40);
+}
+
+function openTx(existing = null) {
+  const dlg = $("dlg");
+  const isEdit = !!existing;
+  const t = existing ? { ...existing } : { id: uid(), type:"out", amt:"", acct: S.accts[0]?.id, to: S.accts[1]?.id || S.accts[0]?.id, cat: S.cats[0], date: today(), note:"", rec:"" };
+  const typeSel = el("select", { value: t.type, onchange: () => { toWrap.hidden = typeSel.value !== "tr"; catWrap.hidden = typeSel.value === "tr"; } },
+    el("option", { value:"out" }, "Expense"), el("option", { value:"in" }, "Income"), el("option", { value:"tr" }, "Transfer")
+  );
+  const opts = id => !id || acctById(id) ? S.accts : [...S.accts, { id, name:"Deleted account" }];
+  const catList = !t.cat || S.cats.includes(t.cat) ? S.cats : [...S.cats, t.cat];
+  const amtIn = el("input", { type:"number", step:"0.01", inputMode:"decimal", placeholder:"0.00", value: t.amt });
+  const acctSel = el("select", { value: t.acct }, ...opts(t.acct).map(a => el("option", { value: a.id }, a.name)));
+  const toSel = el("select", { value: t.to }, ...opts(t.to).map(a => el("option", { value: a.id }, a.name)));
+  const catSel = el("select", { value: t.cat }, ...catList.map(c => el("option", { value: c }, c)));
+  const dateIn = el("input", { type:"date", value: t.date });
+  const recSel = el("select", { value: t.rec || "" }, ...REC_OPTS.map(([v, l]) => el("option", { value: v }, l)));
+  const noteIn = el("input", { placeholder:"Optional note", value: t.note || "" });
+  const toWrap = el("label", { className:"fld", hidden: t.type !== "tr" }, el("span", {}, "To account"), toSel);
+  const catWrap = el("label", { className:"fld", hidden: t.type === "tr" }, el("span", {}, "Category"), catSel);
+
+  const newCat = catAdder(name => {
+    if (![...catSel.options].some(o => o.value === name)) catSel.append(el("option", { value: name }, name));
+    catSel.value = name;
+  });
+  catWrap.append(el("small", { className:"muted" }, "Or add a new one:"));
+  const catBox = el("div", { hidden: t.type === "tr" }, catWrap, newCat);
+  typeSel.addEventListener("change", () => { catBox.hidden = typeSel.value === "tr"; });
+
+  delArmId = null;
+  dlg.replaceChildren(
+    el("h3", {}, isEdit ? "Edit entry" : "New entry"),
+    el("label", { className:"fld" }, el("span", {}, "Type"), typeSel),
+    el("label", { className:"fld" }, el("span", {}, "Amount (₱)"), amtIn),
+    el("label", { className:"fld" }, el("span", {}, "Account"), acctSel),
+    toWrap, catBox,
+    el("label", { className:"fld" }, el("span", {}, "Date"), dateIn),
+    el("label", { className:"fld" }, el("span", {}, "Repeat"), recSel),
+    el("label", { className:"fld" }, el("span", {}, "Note"), noteIn),
+    el("div", { className:"btns", style:{ justifyContent:"space-between" } },
+      isEdit ? el("button", { className:"btn danger sm", onclick: e => {
+        if (delArmId !== t.id) { delArmId = t.id; e.target.textContent = "Confirm delete"; return; }
+        S.tx = (offerUndo("tx"), S.tx).filter(x => x.id !== t.id);
+        dlg.close(); toast("Entry deleted"); upd();
+      } }, "Delete") : el("span"),
+      el("div", { className:"btns" },
+        el("button", { className:"btn sm", onclick: () => dlg.close() }, "Cancel"),
+        el("button", { className:"btn pri sm", onclick: () => {
+          const val = parseFloat(amtIn.value);
+          if (!(val > 0)) return amtIn.focus();
+          const dt = dateIn.value || today();
+          const rec = recSel.value || "";
+          if (typeSel.value === "tr" && acctSel.value === toSel.value) return toast("Pick two different accounts");
+          // Editing must not re-create repeats that were already logged
+          let recNext = "";
+          if (rec && isEdit && existing.rec === rec && existing.date === dt) recNext = existing.recNext;
+          else if (rec) {
+            const day = Number(dt.slice(8, 10));
+            recNext = nextDate(dt, rec, day);
+            while (isEdit && recNext <= today()) recNext = nextDate(recNext, rec, day);
+          }
+          const recObj = {
+            id: t.id,
+            type: typeSel.value,
+            amt: val,
+            acct: acctSel.value,
+            to: toSel.value,
+            cat: catSel.value,
+            date: dt,
+            note: noteIn.value.trim(),
+            rec,
+            recNext,
+            ts: existing?.ts || Date.now()
+          };
+          if (isEdit) S.tx = S.tx.map(x => x.id === t.id ? recObj : x);
+          else S.tx.unshift(recObj);
+          dlg.close(); toast(isEdit ? "Entry updated" : "Entry saved"); upd();
+        } }, "Save")
+      )
+    )
+  );
+  dlg.showModal();
+  setTimeout(() => amtIn.focus(), 40);
+}
+
+function openNote(existing = null) {
+  const dlg = $("dlg");
+  const isEdit = !!existing;
+  let starred = !!existing?.star;
+  const titleIn = el("input", { placeholder:"Note title", value: existing?.title || "" });
+  const dateIn = el("input", { type:"date", value: existing?.date || "" });
+  const bodyIn = el("textarea", { placeholder:"Write your note…", value: existing?.body || "" });
+  const starBtn = el("button", { className:"star" + (starred ? " on" : ""), onclick: () => { starred = !starred; starBtn.classList.toggle("on", starred); starBtn.textContent = starred ? "★" : "☆"; } }, starred ? "★" : "☆");
+
+  const extra = noteExtras(existing);
+  // Auto-save while typing and on close; Cancel puts the note back as it was
+  const noteId = existing?.id || uid(), created = existing?.created || Date.now();
+  let stopped = false, autoNoteT;
+  const fields = n => JSON.stringify([n.title || "", (n.body || "").trim(), n.date || "", !!n.star, n.items || [], n.color || "", n.labels || []]);
+  const persist = () => {
+    clearTimeout(autoNoteT);
+    if (stopped) return;
+    const rec = { id: noteId, title: titleIn.value.trim(), body: bodyIn.value.trim(), date: dateIn.value || "", star: starred, ...extra.read(), updated: Date.now(), created };
+    const at = S.notes.findIndex(n => n.id === noteId);
+    if (!rec.title && !rec.body && !rec.items.length) {
+      if (isEdit || at < 0) return;
+      S.notes = S.notes.filter(n => n.id !== noteId);
+    } else if (at < 0) S.notes.unshift(rec);
+    else if (fields(S.notes[at]) === fields(rec)) return;
+    else S.notes[at] = rec;
+    upd(["notes","menu"]);
+  };
+  const queue = () => { clearTimeout(autoNoteT); autoNoteT = setTimeout(persist, 300); };
+  const onHide = () => persist();
+  const events = ["input", "change", "click"];
+  const discard = () => {
+    stopped = true; clearTimeout(autoNoteT);
+    const at = S.notes.findIndex(n => n.id === noteId);
+    if (at < 0) return;
+    if (existing) S.notes[at] = existing; else S.notes.splice(at, 1);
+    upd(["notes","menu"]);
+  };
+  delArmId = null;
+  dlg.replaceChildren(
+    el("div", { style:{ display:"flex", justifyContent:"space-between", alignItems:"center", marginBottom:".6rem" } },
+      el("h3", { style:{ margin:0 } }, isEdit ? "Edit note" : "New note"),
+      starBtn
+    ),
+    el("label", { className:"fld" }, el("span", {}, "Title"), titleIn),
+    el("label", { className:"fld" }, el("span", {}, "Date attachment (optional)"), dateIn),
+    el("label", { className:"fld note-body" }, el("span", {}, "Body"), bodyIn),
+    ...extra.nodes,
+    el("div", { className:"btns", style:{ justifyContent:"space-between" } },
+      isEdit ? el("button", { className:"btn danger sm", onclick: e => {
+        if (delArmId !== existing.id) { delArmId = existing.id; e.target.textContent = "Confirm delete"; return; }
+        stopped = true; clearTimeout(autoNoteT);
+        S.notes = (offerUndo("notes"), S.notes).filter(x => x.id !== existing.id);
+        dlg.close(); toast("Note deleted"); upd(["notes","menu"]);
+      } }, "Delete") : el("span"),
+      el("div", { className:"btns" },
+        el("button", { className:"btn sm", onclick: () => { discard(); dlg.close(); } }, "Cancel"),
+        el("button", { className:"btn pri sm", onclick: () => {
+          if (!titleIn.value.trim() && !bodyIn.value.trim() && !extra.read().items.length) return titleIn.focus();
+          persist(); stopped = true;
+          dlg.close(); toast(isEdit ? "Note updated" : "Note saved");
+        } }, "Save")
+      )
+    )
+  );
+  dlg.classList.add("note-dlg");
+  events.forEach(e => dlg.addEventListener(e, queue));
+  addEventListener("pagehide", onHide);
+  document.addEventListener("visibilitychange", onHide);
+  dlg.addEventListener("close", () => {
+    persist(); stopped = true;
+    events.forEach(e => dlg.removeEventListener(e, queue));
+    removeEventListener("pagehide", onHide);
+    document.removeEventListener("visibilitychange", onHide);
+    dlg.classList.remove("note-dlg");
+  }, { once: true });
+  dlg.showModal();
+  // Existing notes open for reading: no keyboard until a field is tapped
+  if (isEdit) document.activeElement?.blur();
+  else setTimeout(() => titleIn.focus(), 40);
+}
+
+// In-app fallback deadline checker (every 60s)
+setInterval(() => {
+  const now = new Date();
+  const td = today();
+  const hm = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  let changed = false;
+  for (const t of S.tasks) {
+    if (t.done || t.notified || !t.due || !t.time) continue;
+    if (t.due < td || (t.due === td && t.time <= hm)) {
+      t.notified = true;
+      changed = true;
+      toast("Due now: " + t.text);
+      if (!capLN() && typeof Notification !== "undefined" && Notification.permission === "granted") {
+        new Notification("MMM Task Due", { body: t.text });
+      }
+    }
+  }
+  if (changed) save();
+}, 60000);
+
+// Events
+$("fab").addEventListener("click", () => {
+  if (curTab === "tasks") { $("taskIn")?.scrollIntoView({ behavior:"smooth", block:"center" }); $("taskIn")?.focus(); }
+  else if (curTab === "notes") openNote();
+  else openTx();
+});
+$("dlg").addEventListener("click", e => {
+  if (e.target !== $("dlg")) return;
+  const r = $("dlg").getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) $("dlg").close();
+});
+const typing = e => e.matches && e.matches("textarea,input:not([type=checkbox]):not([type=date]):not([type=time])");
+let kbT;
+document.addEventListener("focusin", e => { if (typing(e.target)) { clearTimeout(kbT); document.body.classList.add("kb"); } });
+document.addEventListener("focusout", () => { kbT = setTimeout(() => document.body.classList.remove("kb"), 120); });
+
+// Boot
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { dirty.add("weekly"); if (curTab === "weekly") renderCurrent(); } });
+snapshot();
+queueAuto();
+processRecurringTx();
+checkNativePerm().then(ok => { if (ok) syncAllNotifs(); });
+buildNav();
+renderCurrent();
+syncWidgets();
+showLockScreen();
+
+// Android widget taps (waits for the PIN screen to be unlocked)
+let widgetTab = "";
+async function openFromWidget() {
+  const W = window.Capacitor?.Plugins?.MMMWidgetBridge;
+  if (W) widgetTab = (await W.takeTab()).tab || widgetTab;
+  if (!widgetTab || $("lockov")) return;
+  const tab = widgetTab;
+  widgetTab = "";
+  if ($("dlg").open) return;
+  if (tab === "new_entry") { go("overview"); openTx(); }
+  else if (tab === "new_note") { go("notes"); openNote(); }
+  else go(tab);
+}
+new MutationObserver(() => { if (widgetTab && !$("lockov")) openFromWidget(); }).observe(document.body, { childList: true });
+window.Capacitor?.Plugins?.MMMWidgetBridge?.addListener("open", openFromWidget);
+openFromWidget();
+applyWidgetChecks();
+document.addEventListener("visibilitychange", () => { if (!document.hidden) applyWidgetChecks(); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+
+<receiver android:name=".BalanceWidget" android:exported="true" android:label="MMM Total Balance">
+  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_balance_info" />
+</receiver>
+<receiver android:name=".TasksWidget" android:exported="true" android:label="MMM Tasks">
+  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_tasks_info" />
+</receiver>
+<receiver android:name=".NewNoteWidget" android:exported="true" android:label="MMM New Note">
+  <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+  <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_note_info" />
+</receiver>
