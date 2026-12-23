@@ -1,0 +1,15 @@
+{
+  "appId": "com.mmm.moneymanager",
+  "appName": "MMM",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "android": {
+    "backgroundColor": "#0e0e0e"
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_mmm",
+      "iconColor": "#111111"
+    }
+  }
+}
